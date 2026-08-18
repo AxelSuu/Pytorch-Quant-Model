@@ -24,7 +24,12 @@ from typing import Any
 
 from pyquant.analysis.metrics import PairedComparison, ScoredWindows, compare_backtests
 from pyquant.config import Settings
-from pyquant.models.tft import BacktestResult, walk_forward_backtest
+from pyquant.models.tft import (
+    BacktestResult,
+    SeedSweepResult,
+    walk_forward_backtest,
+    walk_forward_backtest_multi_seed,
+)
 
 # Sub-configs checked, in order, when an override key has no dotted prefix.
 _SUB_CONFIGS = ("training", "data", "tft")
@@ -104,13 +109,43 @@ class SweepCell:
 
     symbol: str
     arm: str
-    result: BacktestResult | None = None
+    result: BacktestResult | SeedSweepResult | None = None
     error: str | None = None
 
     @property
     def ok(self) -> bool:
         """True if this cell has a result rather than a recorded error."""
         return self.result is not None
+
+    @property
+    def skill(self) -> float | None:
+        """skill_vs_baseline for this cell; None if it failed.
+
+        The seed mean if PYQ-265's multi-seed repeat ran this cell (PYQ-268-run),
+        the single point otherwise.
+        """
+        if self.result is None:
+            return None
+        if isinstance(self.result, SeedSweepResult):
+            return self.result.skill_mean
+        return self.result.aggregated.skill_vs_baseline
+
+
+def _scored_windows(result: BacktestResult | SeedSweepResult) -> ScoredWindows:
+    """The (per_window, origins) pair `compare_backtests` needs, from either result shape.
+
+    A `SeedSweepResult` concatenates every seed's windows into one paired sample
+    (PYQ-268-run) -- real window origins don't depend on the seed, only on the
+    panel and window geometry, so K seeds x n windows is honestly K*n paired
+    points, not just the first seed's. `compare_backtests`' alignment check still
+    applies: two arms compared this way must share the same seeds and window
+    geometry, or their concatenated origins won't match elementwise.
+    """
+    if isinstance(result, SeedSweepResult):
+        per_window = [w for r in result.per_seed for w in r.per_window]
+        origins = [o for r in result.per_seed for o in r.origins]
+        return ScoredWindows(per_window, origins)
+    return ScoredWindows(result.per_window, result.origins)
 
 
 @dataclass
@@ -134,12 +169,11 @@ class SweepResult:
         raise KeyError((symbol, arm))
 
     def skill_by_symbol(self, arm: str) -> dict[str, float]:
-        """{symbol: skill_vs_baseline} for every symbol where ``arm`` succeeded."""
-        return {
-            c.symbol: c.result.aggregated.skill_vs_baseline
-            for c in self.cells
-            if c.arm == arm and c.ok
-        }
+        """{symbol: skill_vs_baseline} for every symbol where ``arm`` succeeded.
+
+        The seed mean, for a cell run with PYQ-265's multi-seed repeat (PYQ-268-run).
+        """
+        return {c.symbol: c.skill for c in self.cells if c.arm == arm and c.ok}
 
     def pooled_skill(self, arm: str) -> float | None:
         """Unweighted mean skill across symbols where ``arm`` succeeded, or None if none did."""
@@ -169,8 +203,8 @@ class SweepResult:
             return None
         try:
             return compare_backtests(
-                ScoredWindows(base_cell.result.per_window, base_cell.result.origins),
-                ScoredWindows(other_cell.result.per_window, other_cell.result.origins),
+                _scored_windows(base_cell.result),
+                _scored_windows(other_cell.result),
             )
         except ValueError:
             return None
@@ -185,26 +219,47 @@ def run_sweep(
     step: int | None = None,
     max_epochs: int | None = None,
     progress: bool = False,
+    seeds: list[int] | None = None,
 ) -> SweepResult:
     """Run ``walk_forward_backtest`` for every (symbol, arm) cell.
 
     A cell that raises degrades to a recorded ``SweepCell.error`` rather than
     aborting the sweep -- fifteen symbols should not all fail because one has
     too little history for one arm.
+
+    ``seeds`` wires in PYQ-265's multi-seed repeat (PYQ-268-run: this was
+    explicitly deferred when the harness first shipped -- see the ticket's own
+    resolution note). ``None`` (the default) is byte-for-byte the original
+    single-seed behavior, one call to ``walk_forward_backtest`` per cell. A
+    seed list runs ``walk_forward_backtest_multi_seed`` instead, so every cell
+    reports a skill mean/sd/min/max across seeds rather than one draw --
+    multiplying runtime by ``len(seeds)``, the same explicit cost
+    ``walk_forward_backtest_multi_seed`` itself states.
     """
     cells: list[SweepCell] = []
     for arm in arms:
         arm_settings = apply_overrides(settings, arm.overrides)
         for symbol in symbols:
             try:
-                result = walk_forward_backtest(
-                    symbol,
-                    arm_settings,
-                    n_windows=n_windows,
-                    step=step,
-                    max_epochs=max_epochs,
-                    progress=progress,
-                )
+                if seeds is None:
+                    result = walk_forward_backtest(
+                        symbol,
+                        arm_settings,
+                        n_windows=n_windows,
+                        step=step,
+                        max_epochs=max_epochs,
+                        progress=progress,
+                    )
+                else:
+                    result = walk_forward_backtest_multi_seed(
+                        symbol,
+                        arm_settings,
+                        seeds=seeds,
+                        n_windows=n_windows,
+                        step=step,
+                        max_epochs=max_epochs,
+                        progress=progress,
+                    )
                 cells.append(SweepCell(symbol=symbol, arm=arm.name, result=result))
             except Exception as exc:
                 cells.append(SweepCell(symbol=symbol, arm=arm.name, error=str(exc)))
