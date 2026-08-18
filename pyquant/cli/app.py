@@ -703,6 +703,13 @@ def sweep(
     provider: str = typer.Option(
         None, "--provider", help="Price data provider: yfinance (default) or tiingo (PYQ-277)"
     ),
+    seeds: int = typer.Option(
+        1,
+        "--seeds",
+        help="Repeat each cell across this many seeds (0..N-1, PYQ-265) instead of one point "
+        "estimate (PYQ-268-run: the pre-registered decision rule's K>=5 floor needs this). "
+        "Multiplies runtime by this count.",
+    ),
 ):
     """Walk-forward backtest every symbol against every arm (PYQ-268).
 
@@ -721,6 +728,7 @@ def sweep(
     except EXPECTED_FAILURES as exc:
         _fail(exc)
 
+    seed_list = list(range(seeds)) if seeds > 1 else None
     symbol_list = [s.strip().upper() for s in symbols.split(",") if s.strip()]
     arms = []
     for spec in arm:
@@ -732,7 +740,13 @@ def sweep(
     def _run():
         try:
             return run_sweep(
-                symbol_list, arms, settings, n_windows=windows, max_epochs=epochs, progress=False
+                symbol_list,
+                arms,
+                settings,
+                n_windows=windows,
+                max_epochs=epochs,
+                progress=False,
+                seeds=seed_list,
             )
         except ValueError as exc:  # an --arm override that doesn't resolve to a real field
             _fail(exc)
@@ -740,8 +754,10 @@ def sweep(
     if _output.quiet:
         result = _run()
     else:
+        seed_note = f" x {seeds} seed(s)" if seed_list else ""
         console.print(
-            f"[bold cyan]Sweeping {len(symbol_list)} symbol(s) x {len(arms)} arm(s)[/bold cyan]"
+            f"[bold cyan]Sweeping {len(symbol_list)} symbol(s) x {len(arms)} arm(s)"
+            f"{seed_note}[/bold cyan]"
         )
         with console.status(f"Running {len(symbol_list) * len(arms)} cell(s)..."):
             result = _run()
@@ -758,11 +774,12 @@ def sweep(
         row = [symbol]
         for name in result.arm_names:
             cell = result.cell(symbol, name)
-            row.append(
-                f"{cell.result.aggregated.skill_vs_baseline:+.1%}"
-                if cell.ok
-                else "[red]failed[/red]"
-            )
+            if not cell.ok:
+                row.append("[red]failed[/red]")
+            elif isinstance(cell.result, tft.SeedSweepResult):
+                row.append(f"{cell.skill:+.1%} (±{cell.result.skill_sd:.1%})")
+            else:
+                row.append(f"{cell.skill:+.1%}")
         table.add_row(*row)
     console.print(table)
 

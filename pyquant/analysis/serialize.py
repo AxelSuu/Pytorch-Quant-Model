@@ -203,6 +203,17 @@ def sweep_result_to_dict(result: SweepResult) -> dict[str, Any]:
     ``SweepResult``'s own aggregates (``pooled_skill``, ``helped_summary``)
     make by excluding failed cells rather than treating them as zero.
     """
+
+    def _cell_result(c):
+        if not c.ok:
+            return None
+        # A cell run with PYQ-265's multi-seed repeat (PYQ-268-run) serializes with
+        # per-seed detail (seed_sweep_to_dict's shape); a single-seed cell keeps the
+        # original backtest_to_dict shape unchanged.
+        if isinstance(c.result, SeedSweepResult):
+            return seed_sweep_to_dict(c.result)
+        return backtest_to_dict(c.result)
+
     return {
         "symbols": list(result.symbols),
         "arms": list(result.arm_names),
@@ -210,7 +221,7 @@ def sweep_result_to_dict(result: SweepResult) -> dict[str, Any]:
             {
                 "symbol": c.symbol,
                 "arm": c.arm,
-                "result": backtest_to_dict(c.result) if c.ok else None,
+                "result": _cell_result(c),
                 "error": c.error,
             }
             for c in result.cells

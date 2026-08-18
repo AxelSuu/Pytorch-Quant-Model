@@ -79,6 +79,12 @@ per-symbol walk-forward runs — a different measurement shape the harness does 
 Running the harness against the three pending repeats is separate, later work; this landed
 the tool, not a result (see `features.md#pyq-268`'s resolution note).
 
+`--seeds N` (PYQ-268-run) repeats every cell across `N` seeds via
+`walk_forward_backtest_multi_seed` instead of one point estimate, and `paired_comparison`
+concatenates each arm's per-seed windows into one paired sample — the wiring PYQ-268's own
+resolution note deferred, needed to actually clear `docs/methodology.md`'s pre-registered
+K ≥ 5 seed floor. Omitting `--seeds` (or passing 1) is unchanged from before this landed.
+
 ## The backlog
 
 `backlog/` is the source of truth for work: `bugs.md` (`PYQ-1xx`), `features.md`

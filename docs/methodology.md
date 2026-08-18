@@ -517,9 +517,23 @@ defaults on:**
 1. **Coverage.** N ≥ 10 symbols, spanning at least 3 distinct sectors — not ten names from
    one industry, which would be one bet dressed as ten.
 2. **Per-symbol evidence.** Enough walk-forward windows that
-   `EvaluationMetrics.effective_n_samples` (PYQ-251) is ≥ 10 for *each* symbol/arm cell — the
-   project's existing 60-day-validation default already clears this (~12 effective windows),
-   so this is "don't shrink below today's own bar," not a new number invented for this rule.
+   `EvaluationMetrics.effective_n_samples` (PYQ-251) is ≥ 10 for *each* symbol/arm cell.
+   **Corrected 2026-08-03 (issue #193):** the "~12 effective windows, already cleared"
+   claim this line used to make describes `train()`'s single held-out validation split
+   (`validation_days=60`, ~56 overlapping decode origins from *one* trained model, no
+   `predict=True` restriction — PYQ-117). It does not describe `walk_forward_backtest`/
+   `pyquant sweep`: each walk-forward window is deliberately `predict=True`-restricted to
+   its own single decode (PYQ-127, so N windows are N independently-retrained models on N
+   distinct origins, not one model re-scored N times), which means the aggregated
+   `effective_n_samples` there is `ceil(n_windows / horizon)` — window count, not day
+   count. At the default 5-day horizon, clearing this floor for a walk-forward sweep needs
+   **`--windows ≥ 50`**, confirmed live (`pyquant backtest AAPL`'s default `--windows 5`
+   prints `effective n≈1`) — not the `--windows 5` PYQ-268's own acceptance-criteria
+   example uses. See #193 for the full derivation, the measured compute cost this implies
+   (~150+ hours for the N≥10/K≥5 `use_sentiment` sweep alone), and an open question this
+   correction deliberately leaves unresolved: whether `ceil(n/horizon)` — calibrated for
+   one-model-many-origins overlap — is even the right conservative discount for a
+   walk-forward context where every window is already an independently retrained model.
 3. **Seed floor.** K ≥ 5 seeds per (symbol, arm) cell, run via
    `models.tft.walk_forward_backtest_multi_seed` (PYQ-265). This is a floor, not necessarily
    sufficient — investigations.md#pyq-321 measures the actual seed-to-seed standard

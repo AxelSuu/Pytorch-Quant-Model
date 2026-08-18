@@ -530,6 +530,52 @@ def test_sweep_command_rejects_a_malformed_arm_spec(monkeypatch):
     assert "key=value" in result.output
 
 
+def test_sweep_command_defaults_to_no_seeds(monkeypatch):
+    """PYQ-268-run: omitting --seeds must stay the original single-seed behavior."""
+    captured = {}
+
+    def fake_run_sweep(symbols, arms, settings, **kwargs):
+        captured["seeds"] = kwargs.get("seeds")
+        return _fake_sweep_result()
+
+    monkeypatch.setattr(app_mod, "run_sweep", fake_run_sweep)
+    result = runner.invoke(
+        app_mod.app,
+        ["sweep", "--symbols", "AAA", "--arm", "target=close", "--arm", "target=log_return"],
+    )
+
+    assert result.exit_code == 0
+    assert captured["seeds"] is None
+
+
+def test_sweep_command_threads_seeds_through_as_0_to_n_minus_1(monkeypatch):
+    """PYQ-268-run: --seeds N expands to range(N), matching `backtest --seeds N`'s convention."""
+    captured = {}
+
+    def fake_run_sweep(symbols, arms, settings, **kwargs):
+        captured["seeds"] = kwargs.get("seeds")
+        return _fake_sweep_result()
+
+    monkeypatch.setattr(app_mod, "run_sweep", fake_run_sweep)
+    result = runner.invoke(
+        app_mod.app,
+        [
+            "sweep",
+            "--symbols",
+            "AAA",
+            "--arm",
+            "target=close",
+            "--arm",
+            "target=log_return",
+            "--seeds",
+            "3",
+        ],
+    )
+
+    assert result.exit_code == 0
+    assert captured["seeds"] == [0, 1, 2]
+
+
 def test_default_logging_level_is_warning(monkeypatch):
     monkeypatch.setattr(app_mod, "generate_forecast", lambda *a, **k: _fake_forecast())
     runner.invoke(app_mod.app, ["forecast", "AAPL", "--no-chart"])
