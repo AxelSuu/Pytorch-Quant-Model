@@ -1,4 +1,4 @@
-"""Tests for cli/charts.py (PYQ-272).
+"""Tests for cli/charts.py.
 
 Invariant 8 requires that the dates in the table, the JSON, the PNG and the
 appended rows are one set; the PNG export was the one leg with no direct test.
@@ -38,10 +38,10 @@ def test_export_fan_chart_plots_at_exactly_the_forecast_dates(tmp_path, monkeypa
     exactly -- not merely a same-length series, which invariant 8 requires.
 
     The *first* fill_between call is the one under test (matching
-    test_invariants.py's `seen_x[0]` check): PYQ-324 added a second,
-    subsequent fill_between call that bridges the band to the last observed
-    close, deliberately excluded from this dates-exactness assertion since
-    it is a 2-point visual connector, not a forecast_dates-keyed series.
+    test_invariants.py's `seen_x[0]` check): a second, subsequent fill_between
+    call bridges the band to the last observed close, deliberately excluded
+    from this dates-exactness assertion since it is a 2-point visual
+    connector, not a forecast_dates-keyed series.
     """
     forecast = _forecast()
     seen_x: list[list] = []
@@ -77,7 +77,7 @@ def test_export_fan_chart_median_line_also_matches_the_forecast_dates(tmp_path, 
 
 
 def test_export_fan_chart_band_and_median_connect_to_the_last_observed_close(tmp_path, monkeypatch):
-    """PYQ-324: history ends at (last_date, current_price); the forecast band and
+    """History ends at (last_date, current_price); the forecast band and
     median must visually originate there too, or the PNG reads as a band that
     pops in already at full width / a median disconnected from history, rather
     than fanning out of the last observed close. The *forecast-dates* series
@@ -131,7 +131,6 @@ def test_export_fan_chart_band_and_median_connect_to_the_last_observed_close(tmp
 
 
 def test_export_fan_chart_omits_the_median_line_when_0_5_is_not_configured(tmp_path):
-    """PYQ-106: median plotting is conditional on 0.5 being among the quantiles."""
     forecast = _forecast(quantiles=(0.1, 0.9))
     out_path = charts.export_fan_chart(forecast, tmp_path / "fan.png")
     assert out_path.exists()
@@ -142,16 +141,15 @@ def test_export_fan_chart_creates_parent_directories(tmp_path):
     assert out_path.exists()
 
 
-@pytest.mark.parametrize("fn", ["fan_chart"])
-def test_fan_chart_does_not_raise(fn):
-    """Smoke test: the terminal chart must not crash on a well-formed forecast --
-    plotext renders straight to stdout, so there is nothing else to assert here."""
-    getattr(charts, fn)(_forecast())
+def test_export_importance_chart_writes_a_png(tmp_path):
+    out_path = charts.export_importance_chart(
+        [("Close", 0.6), ("RSI_14", 0.4)], tmp_path / "importance.png"
+    )
+    assert out_path.exists()
 
 
-def test_importance_chart_does_not_raise():
-    charts.importance_chart([("Close", 0.6), ("RSI_14", 0.4)])
-
-
-def test_attention_chart_does_not_raise():
-    charts.attention_chart(np.array([0.1, 0.2, 0.3, 0.2, 0.2]))
+def test_export_attention_chart_writes_a_png(tmp_path):
+    out_path = charts.export_attention_chart(
+        np.array([0.1, 0.2, 0.3, 0.2, 0.2]), tmp_path / "attention.png"
+    )
+    assert out_path.exists()

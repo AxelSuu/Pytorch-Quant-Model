@@ -22,7 +22,6 @@ from pyquant.analysis.metrics import (
     skill_confidence_interval,
 )
 from pyquant.analysis.signals import evaluate_signals
-from pyquant.api import keystore
 from pyquant.cli import charts
 from pyquant.cli.render import (
     _add_metric_rows,
@@ -46,7 +45,7 @@ app = typer.Typer(
     add_completion=False,
     # Expected failures (no trained bundle, a vanished data source) carry messages
     # that are already user-ready; a framed traceback around them is noise that
-    # obscures the instruction (PYQ-120). _fail() renders them instead.
+    # obscures the instruction. _fail() renders them instead.
     pretty_exceptions_enable=False,
 )
 
@@ -59,7 +58,7 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class _Output:
-    """Global output preferences set by the callback (PYQ-212)."""
+    """Global output preferences set by the callback."""
 
     fmt: str = "rich"  # "rich" | "json"
     quiet: bool = False
@@ -128,10 +127,10 @@ def _build_settings(
 
     Implements the documented precedence CLI flags > env > ``.env`` > YAML >
     defaults: ``load_settings`` establishes everything up to YAML, and the
-    explicit flags here overwrite on top of it (PYQ-209).
+    explicit flags here overwrite on top of it.
     """
     # YAML config (if any) is layered first; the explicit CLI flags below then
-    # win over it (PYQ-209).
+    # win over it.
     s = load_settings(config)
     if period:
         s.data.period = period
@@ -144,8 +143,8 @@ def _build_settings(
     if provider:
         # Validated here, not left to fail inside build_panel: PriceProviderError
         # is a RuntimeError, not one of EXPECTED_FAILURES below, so an unknown
-        # name would otherwise surface as an uncaught traceback instead of the
-        # one-line message PYQ-120 established for a bad CLI input.
+        # name would otherwise surface as an uncaught traceback instead of a
+        # clean one-line message for a bad CLI input.
         available = get_args(DataConfig.model_fields["price_provider"].annotation)
         if provider not in available:
             raise ValueError(f"--provider must be one of {list(available)}, got {provider!r}")
@@ -156,8 +155,8 @@ def _build_settings(
 def _validate_as_of(as_of: str | None) -> None:
     """Reject a malformed ``--as-of`` early with a one-line message.
 
-    PYQ-120's convention: fail with one clean line rather than let it surface
-    as a vendor-call traceback deep inside build_panel.
+    Fails with one clean line rather than letting it surface as a
+    vendor-call traceback deep inside build_panel.
     """
     if as_of is None:
         return
@@ -187,13 +186,13 @@ def train(
     no_sentiment: bool = typer.Option(False, "--no-sentiment", help="Disable news sentiment"),
     no_sectors: bool = typer.Option(False, "--no-sectors", help="Disable sector features"),
     provider: str = typer.Option(
-        None, "--provider", help="Price data provider: yfinance (default) or tiingo (PYQ-277)"
+        None, "--provider", help="Price data provider: yfinance (default) or tiingo"
     ),
     as_of: str = typer.Option(
         None,
         "--as-of",
-        help="Simulate training as of this date (YYYY-MM-DD): data after it is excluded "
-        "(PYQ-284). Pass --name too, or this overwrites the symbol's regular bundle.",
+        help="Simulate training as of this date (YYYY-MM-DD): data after it is excluded. "
+        "Pass --name too, or this overwrites the symbol's regular bundle.",
     ),
 ):
     """Train a Temporal Fusion Transformer for SYMBOLS (pooled if more than one)."""
@@ -206,8 +205,8 @@ def train(
             raise ValueError(
                 "--as-of requires --name: without it, the bundle directory defaults to "
                 "the symbol(s) joined with '_', so this run would overwrite the symbol's "
-                "production bundle (checkpoints/<symbol>/) with a truncated-history one "
-                "(PYQ-326). Pass --name to save this as-of run under a distinct bundle."
+                "production bundle (checkpoints/<symbol>/) with a truncated-history one. "
+                "Pass --name to save this as-of run under a distinct bundle."
             )
     except EXPECTED_FAILURES as exc:
         _fail(exc)
@@ -215,8 +214,8 @@ def train(
     if not _output.quiet:
         console.print(f"[bold cyan]Training TFT for {', '.join(tickers)}[/bold cyan]")
     # Lightning renders its own live progress bar during the fit (progress=True);
-    # a competing console.status() spinner was only ever masked by it (PYQ-222),
-    # so let Lightning's bar be the single live indicator.
+    # a competing console.status() spinner would only be masked by it, so let
+    # Lightning's bar be the single live indicator.
     try:
         result = tft.train(
             tickers,
@@ -242,7 +241,7 @@ def train(
     # The best checkpoint's loss on the *selection* window EarlyStopping/
     # ModelCheckpoint monitored, not the test window the metrics below are
     # computed from -- a selection-event statistic, not a quality number
-    # (PYQ-143; see TrainResult.val_loss's docstring).
+    # (see TrainResult.val_loss's docstring).
     table.add_row("Selection loss", f"{result.val_loss:.5f}")
     _add_metric_rows(table, result.evaluation, settings.tft.quantiles)
     console.print(table)
@@ -255,7 +254,7 @@ def train(
 def _run_seed_sweep(
     symbol: str, settings, windows: int, epochs: int | None, signals: bool, seeds: int
 ) -> None:
-    """The `backtest --seeds N` path (PYQ-265).
+    """The `backtest --seeds N` path.
 
     Reports mean +/- sd (min, max) skill across N independent walk-forward
     backtests, rather than the single-seed point estimate every number this
@@ -333,7 +332,7 @@ def backtest(
     no_sentiment: bool = typer.Option(False, "--no-sentiment", help="Disable news sentiment"),
     no_sectors: bool = typer.Option(False, "--no-sectors", help="Disable sector features"),
     provider: str = typer.Option(
-        None, "--provider", help="Price data provider: yfinance (default) or tiingo (PYQ-277)"
+        None, "--provider", help="Price data provider: yfinance (default) or tiingo"
     ),
     signals: bool = typer.Option(
         False,
@@ -346,7 +345,7 @@ def backtest(
     seeds: int = typer.Option(
         1,
         "--seeds",
-        help="Repeat the backtest across this many seeds (0..N-1, PYQ-265) and report mean "
+        help="Repeat the backtest across this many seeds (0..N-1) and report mean "
         "+/- sd (min, max) skill instead of a single point. Multiplies runtime by this count.",
     ),
 ):
@@ -403,16 +402,16 @@ def backtest(
     _add_metric_rows(table, result.aggregated, settings.tft.quantiles, suffix=" (avg)")
     # A bare "57.5% directional accuracy" invites exactly one question -- is that
     # distinguishable from 50%? -- and the answer depends entirely on how many
-    # windows are behind it (PYQ-251). Bootstrapped at the window level, where
-    # each entry is already independent (PYQ-270) -- see
-    # `directional_accuracy_confidence_interval`'s docstring for why.
+    # windows are behind it. Bootstrapped at the window level, where each entry
+    # is already independent -- see `directional_accuracy_confidence_interval`'s
+    # docstring for why.
     if len(result.per_window) > 1:
         low, high = directional_accuracy_confidence_interval(result.per_window)
         table.add_row("Directional accuracy 95% CI", f"[{low:.1%}, {high:.1%}]")
-        # Skill's own interval (PYQ-270): bootstraps the per-window skill
-        # series `_per_window_table` prints below, not the pooled headline
-        # row above -- the two are different estimators (PYQ-141), so this CI
-        # describes the column, not the point estimate it sits next to.
+        # Skill's own interval: bootstraps the per-window skill series
+        # `_per_window_table` prints below, not the pooled headline row
+        # above -- the two are different estimators, so this CI describes
+        # the column, not the point estimate it sits next to.
         skill_ci = skill_confidence_interval(result.per_window)
         if skill_ci is not None:
             skill_low, skill_high = skill_ci
@@ -424,8 +423,7 @@ def backtest(
         console.print(_per_window_table(result, settings.tft.quantiles))
         console.print(
             "[dim]Per-window skill is a mean-of-ratios; the pooled headline above is a "
-            "ratio-of-means. They are different estimators and do not have to agree "
-            "(PYQ-141).[/dim]"
+            "ratio-of-means. They are different estimators and do not have to agree.[/dim]"
         )
     if len(result.aggregated.per_horizon) > 1:
         console.print(
@@ -459,13 +457,13 @@ def backtest(
         console.print(
             "[dim]Note: thresholds tuned on this same data are a selection event; "
             "the band guard rarely fires without conformal calibration on "
-            "(PYQ-248 default is off).[/dim]"
+            "(default is off).[/dim]"
         )
         if not result.signals_calibrated:
             note = (
                 "[dim]Note: these signals are computed from an uncalibrated band -- "
                 "walk_forward_backtest() never fits a conformal offset, unlike scan() "
-                "against a deployed bundle (PYQ-149)."
+                "against a deployed bundle."
             )
             if settings.training.calibration_days > 0:
                 note += (
@@ -492,10 +490,10 @@ def tune(
     no_sentiment: bool = typer.Option(False, "--no-sentiment", help="Disable news sentiment"),
     no_sectors: bool = typer.Option(False, "--no-sectors", help="Disable sector features"),
     provider: str = typer.Option(
-        None, "--provider", help="Price data provider: yfinance (default) or tiingo (PYQ-277)"
+        None, "--provider", help="Price data provider: yfinance (default) or tiingo"
     ),
 ):
-    """Optuna hyperparameter search for SYMBOL (PYQ-253); writes the winner to configs/.
+    """Optuna hyperparameter search for SYMBOL; writes the winner to configs/.
 
     Every trial selects on the same data, so the winning configuration is retrained
     and scored on a held-out period no trial ever saw -- report that number, not
@@ -579,18 +577,18 @@ def sweep(
     no_sentiment: bool = typer.Option(False, "--no-sentiment", help="Disable news sentiment"),
     no_sectors: bool = typer.Option(False, "--no-sectors", help="Disable sector features"),
     provider: str = typer.Option(
-        None, "--provider", help="Price data provider: yfinance (default) or tiingo (PYQ-277)"
+        None, "--provider", help="Price data provider: yfinance (default) or tiingo"
     ),
 ):
-    """Walk-forward backtest every symbol against every arm (PYQ-268).
+    """Walk-forward backtest every symbol against every arm.
 
     A multi-symbol repeat of a configuration comparison -- e.g. `--arm
     target=close --arm target=log_return` -- that used to mean editing
     scripts/ablate_features.py or scripts/compare_pooling.py by hand and
     reconciling the output yourself. Reports per-symbol and pooled skill for
-    every arm, plus a paired comparison (PYQ-266) between the first two arms
-    on every symbol where both succeeded; a symbol that fails for one arm is
-    recorded as a gap rather than taking the whole sweep down.
+    every arm, plus a paired comparison between the first two arms on every
+    symbol where both succeeded; a symbol that fails for one arm is recorded
+    as a gap rather than taking the whole sweep down.
     """
     try:
         settings = _build_settings(
@@ -681,14 +679,16 @@ def forecast(
     pin: str = typer.Option(
         None, help="Replay a named reproducible dataset snapshot instead of live data"
     ),
-    export: Path = typer.Option(None, help="Write a PNG fan chart to this path"),
-    no_chart: bool = typer.Option(False, "--no-chart", help="Skip the terminal chart"),
+    export: Path = typer.Option(
+        None, help="Write the PNG fan chart to this path instead of the default location"
+    ),
+    no_chart: bool = typer.Option(False, "--no-chart", help="Skip writing the PNG chart"),
     as_of: str = typer.Option(
         None,
         "--as-of",
-        help="Simulate forecasting as of this date (YYYY-MM-DD): data after it is excluded "
-        "(PYQ-284). Check the printed 'As of' date -- vendors' own end-date conventions "
-        "decide the exact last bar, not this flag directly. Cannot combine with --pin.",
+        help="Simulate forecasting as of this date (YYYY-MM-DD): data after it is excluded. "
+        "Check the printed 'As of' date -- vendors' own end-date conventions decide the "
+        "exact last bar, not this flag directly. Cannot combine with --pin.",
     ),
 ):
     """Forecast SYMBOL with p10/p50/p90 uncertainty bands."""
@@ -705,7 +705,7 @@ def forecast(
     except EXPECTED_FAILURES as exc:
         _fail(exc)
     # An options snapshot is live market context, not a model input, so it is
-    # skipped entirely when the config asks for it to be (PYQ-125).
+    # skipped entirely when the config asks for it to be.
     snap = (
         fetch_options_snapshot(fc.symbol)
         if settings.data.use_options
@@ -748,11 +748,11 @@ def forecast(
             f"({snap.sentiment_label}), ATM IV {snap.atm_iv:.0%}, skew {snap.iv_skew:+.2%}[/dim]"
         )
 
-    if not no_chart and not _output.quiet:
-        charts.fan_chart(fc)
-    if export:
-        path = charts.export_fan_chart(fc, export)
-        console.print(f"[green]Chart written to {path}[/green]")
+    if not no_chart:
+        out_path = export or (settings.checkpoint_dir / fc.symbol.upper() / "forecast.png")
+        path = charts.export_fan_chart(fc, out_path)
+        if not _output.quiet:
+            console.print(f"[green]Chart written to {path}[/green]")
 
 
 @app.command()
@@ -764,7 +764,7 @@ def explain(
         help="Bundle name to load, if different from SYMBOL (e.g. a pooled bundle)",
     ),
     top: int = typer.Option(10, help="Number of top features to show"),
-    no_chart: bool = typer.Option(False, "--no-chart", help="Skip the terminal charts"),
+    no_chart: bool = typer.Option(False, "--no-chart", help="Skip writing the PNG charts"),
 ):
     """Explain SYMBOL's forecast: feature importance + temporal attention."""
     settings = load_settings()
@@ -791,21 +791,26 @@ def explain(
         f"[dim]Peak attention on {peak.date()} ({att.max() / att.sum():.0%} of focus)[/dim]"
     )
     # An interpretation of a model that does not beat persistence describes what
-    # it attends to, not what moves the price (investigations.md#pyq-314) -- and
-    # a reader will not naturally draw that distinction from the table alone.
+    # it attends to, not what moves the price -- and a reader will not naturally
+    # draw that distinction from the table alone.
     if interp.bundle_skill is not None and interp.bundle_skill <= 0:
         console.print(
             f"[yellow]Note:[/yellow] this bundle's skill vs. persistence is "
             f"{interp.bundle_skill:+.1%} — at or below the naive baseline. This is a "
             "point estimate from one held-out validation split, not a walk-forward "
-            "backtest (PYQ-270) — run `pyquant backtest` for a confidence interval. "
+            "backtest — run `pyquant backtest` for a confidence interval. "
             "The importances above describe what the model attends to, not "
             "necessarily what moves the price."
         )
 
-    if not no_chart and not _output.quiet:
-        charts.importance_chart(interp.top_features(top))
-        charts.attention_chart(interp.attention)
+    if not no_chart:
+        out_dir = settings.checkpoint_dir / interp.symbol.upper()
+        importance_path = charts.export_importance_chart(
+            interp.top_features(top), out_dir / "importance.png"
+        )
+        attention_path = charts.export_attention_chart(interp.attention, out_dir / "attention.png")
+        if not _output.quiet:
+            console.print(f"[green]Charts written to {importance_path} and {attention_path}[/green]")
 
 
 @app.command()
@@ -825,13 +830,13 @@ def scan(
             continue
         except Exception as exc:
             # One flaky symbol (a transient data-source error, a bad config,
-            # etc.) must not sink the whole multi-symbol comparison (PYQ-113).
+            # etc.) must not sink the whole multi-symbol comparison.
             logger.warning("Could not forecast %s: %s", ticker, exc)
             rows.append({"symbol": ticker, "status": "error", "error": str(exc)})
             continue
         # scan_row_to_dict applies the same threshold+guard classify_signal uses
-        # elsewhere (PYQ-255) -- shared with the PYQ-261 API's /scan route so the
-        # two front-ends cannot drift.
+        # elsewhere -- shared with the API's /scan route so the two front-ends
+        # cannot drift.
         rows.append(serialize.scan_row_to_dict(ticker, fc))
 
     if _output.json:
@@ -871,9 +876,9 @@ def snapshot(
     """Record today's options snapshot for SYMBOL into its accumulated history.
 
     yfinance exposes only a *current* option chain, not history, so this is the
-    only way this project can ever build a historical options-implied series
-    (PYQ-254): run it once a day and the recorded file grows into real training
-    data. `build_panel` picks it up automatically as `OptionsPutCallRatio`/
+    only way this project can ever build a historical options-implied series:
+    run it once a day and the recorded file grows into real training data.
+    `build_panel` picks it up automatically as `OptionsPutCallRatio`/
     `OptionsATMIV`/`OptionsIVSkew` once enough days have accumulated.
     """
     settings = load_settings()
@@ -938,7 +943,7 @@ def doctor():
 
     Exits non-zero if any existing bundle's feature schema can no longer be
     satisfied -- so a broken bundle is found by asking, rather than by a
-    forecast failing later (PYQ-263).
+    forecast failing later.
     """
     from pyquant.analysis.doctor import run_doctor
 
@@ -1004,91 +1009,6 @@ def doctor():
             "configuration.[/red] Restore the source/key it names, or retrain it."
         )
         raise typer.Exit(1)
-
-
-keys_app = typer.Typer(
-    help="Issue, list, and revoke API keys for pyquant/api/ (PYQ-281).", no_args_is_help=True
-)
-app.add_typer(keys_app, name="keys")
-
-
-@keys_app.command("create")
-def keys_create(
-    name: str = typer.Option(..., "--name", help="A label identifying who/what this key is for"),
-    scopes: str = typer.Option(
-        "read", "--scopes", help="Comma-separated scopes, e.g. 'read' or 'read,train'"
-    ),
-):
-    """Issue a new API key. The raw value is shown exactly once -- save it now."""
-    try:
-        raw_key, record = keystore.create_key(keystore.resolve_db_path(), name, scopes.split(","))
-    except keystore.InvalidScope as exc:
-        _fail(exc)
-    if _output.json:
-        _emit_json(
-            {
-                "id": record.id,
-                "name": record.name,
-                "scopes": sorted(record.scopes),
-                "key": raw_key,
-            }
-        )
-        return
-    console.print(f"[green]Key created for '{name}'.[/green] This is shown once -- save it now:")
-    console.print(f"  [bold]{raw_key}[/bold]")
-    console.print(f"id={record.id}  scopes={','.join(sorted(record.scopes))}")
-
-
-@keys_app.command("list")
-def keys_list():
-    """List issued keys (id, name, scopes, prefix, timestamps) -- never the raw value."""
-    records = keystore.list_keys(keystore.resolve_db_path())
-    if _output.json:
-        _emit_json(
-            [
-                {
-                    "id": r.id,
-                    "name": r.name,
-                    "prefix": r.prefix,
-                    "scopes": sorted(r.scopes),
-                    "created_at": r.created_at,
-                    "revoked_at": r.revoked_at,
-                    "last_used_at": r.last_used_at,
-                }
-                for r in records
-            ]
-        )
-        return
-    if not records:
-        console.print("[dim]No API keys issued yet. Run `pyquant keys create --name X`.[/dim]")
-        return
-    table = Table(title="API keys")
-    for column in ("ID", "Name", "Prefix", "Scopes", "Created", "Revoked", "Last used"):
-        table.add_column(column)
-    for r in records:
-        table.add_row(
-            r.id,
-            r.name,
-            r.prefix,
-            ",".join(sorted(r.scopes)),
-            r.created_at[:10],
-            "[red]" + r.revoked_at[:10] + "[/red]" if r.revoked_at else "[dim]—[/dim]",
-            r.last_used_at[:10] if r.last_used_at else "[dim]never[/dim]",
-        )
-    console.print(table)
-
-
-@keys_app.command("revoke")
-def keys_revoke(key_id: str = typer.Argument(..., help="The key id, from `pyquant keys list`")):
-    """Revoke a key. A revoked key is rejected by every subsequent request."""
-    removed = keystore.revoke_key(keystore.resolve_db_path(), key_id)
-    if _output.json:
-        _emit_json({"id": key_id, "revoked": removed})
-        return
-    if removed:
-        console.print(f"[green]Revoked key '{key_id}'.[/green]")
-    else:
-        console.print(f"[yellow]No active key '{key_id}' to revoke.[/yellow]")
 
 
 if __name__ == "__main__":

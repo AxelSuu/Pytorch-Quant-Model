@@ -1,4 +1,4 @@
-"""Tests for interpretability: single-fetch panel reuse (PYQ-105)."""
+"""Tests for interpretability: single-fetch panel reuse."""
 
 import numpy as np
 import pandas as pd
@@ -21,7 +21,7 @@ def test_explain_forecast_reuses_the_panel_it_built(monkeypatch, sample_ohlcv_df
     monkeypatch.setattr(interp_mod, "panel_to_long", lambda p, s: p)
 
     class FakeBundle:
-        meta: dict = {}  # a real ModelBundle always carries meta (PYQ-119)
+        meta: dict = {}  # a real ModelBundle always carries meta
 
     monkeypatch.setattr(
         interp_mod.tft,
@@ -54,7 +54,6 @@ def test_attention_to_series_uses_interpretations_own_panel_index():
 def test_explain_forecast_rebuilds_the_panel_with_the_bundles_recorded_config(
     monkeypatch, sample_ohlcv_df
 ):
-    """PYQ-119: explain shares the forecast's schema problem, so it needs the fix too."""
     from pyquant.config import Settings
     from pyquant.data.prices import add_technical_indicators
 
@@ -85,7 +84,7 @@ def test_explain_forecast_rebuilds_the_panel_with_the_bundles_recorded_config(
 
 
 def test_explain_forecast_records_the_bundles_skill_vs_baseline(monkeypatch, sample_ohlcv_df):
-    """PYQ-314: skill_vs_baseline is a @property on EvaluationMetrics, not a stored
+    """skill_vs_baseline is a @property on EvaluationMetrics, not a stored
     field, so it is never actually present in meta["evaluation"] -- explain_forecast
     must recompute it from the two fields that are recorded, not index for it.
     """

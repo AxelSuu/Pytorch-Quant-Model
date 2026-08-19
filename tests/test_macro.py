@@ -64,7 +64,7 @@ def test_fetch_macro_with_key_adds_fred(monkeypatch, sample_ohlcv_df):
 
 
 def test_fetch_macro_keeps_series_that_succeed_when_one_fails(monkeypatch, sample_ohlcv_df):
-    """One failing FRED series must not discard the ones already fetched (PYQ-110)."""
+    """One failing FRED series must not discard the ones already fetched."""
     monkeypatch.setattr(macro.yf, "Ticker", _fake_vix_ticker(sample_ohlcv_df.index))
 
     class FlakyFred:
@@ -118,22 +118,19 @@ def test_fetch_macro_uses_the_first_published_cpi_vintage(monkeypatch, sample_oh
     assert out.loc[pd.Timestamp("2022-07-14"), "CPI"] == 999.0
 
 
-# --- PYQ-139: the vintage fetch has to survive the real API -------------------
+# --- the vintage fetch has to survive the real API -------------------
 #
-# PYQ-273 asked for these three as named regression tests against hand-built
-# fixtures, on the (corrected, see that ticket's resolution note) premise that
-# none existed yet. They already did, as of this same pass -- and as inline
-# hand-built frames rather than a file under tests/fixtures/, which is the
-# right shape for this specific boundary: `fredapi.Fred` hands back a
-# `pandas.DataFrame` already parsed from FRED's XML, not raw bytes, so a
-# `RecordingFred`/`FakeFred` class returning a DataFrame *is* the fixture --
+# These are inline hand-built frames rather than a file under tests/fixtures/,
+# which is the right shape for this specific boundary: `fredapi.Fred` hands
+# back a `pandas.DataFrame` already parsed from FRED's XML, not raw bytes, so
+# a `RecordingFred`/`FakeFred` class returning a DataFrame *is* the fixture --
 # see scripts/record_fixtures.py's module docstring for the fuller reasoning.
 
 
 def test_missing_observations_do_not_abort_a_whole_series(monkeypatch, sample_ohlcv_df):
     """FRED encodes a missing observation as ".", which fredapi hands back as
     NaT -- not NaN. ``float(NaT)`` raises, so one market holiday in T10Y2Y took
-    the entire series down, and graceful degradation then hid it (PYQ-139).
+    the entire series down, and graceful degradation then hid it.
 
     Reproduced against the live API: T10Y2Y returned 551 such rows in a 5-year
     window and CPIAUCSL one.
@@ -163,7 +160,7 @@ def test_missing_observations_do_not_abort_a_whole_series(monkeypatch, sample_oh
 def test_vintage_requests_are_bounded_and_never_ask_for_a_future_realtime_end(
     monkeypatch, sample_ohlcv_df
 ):
-    """Two live failures in one assertion (PYQ-139).
+    """Two live failures in one assertion.
 
     With ``period="5y"`` and no explicit start/end, the realtime window was left
     unset, so fredapi defaulted to 1776-07-04..9999-12-31. FRED rejects that two
@@ -173,7 +170,7 @@ def test_vintage_requests_are_bounded_and_never_ask_for_a_future_realtime_end(
     monkeypatch.setattr(macro.yf, "Ticker", _fake_vix_ticker(sample_ohlcv_df.index))
     seen: list[tuple[str, str]] = []
     # FRED's clock, not ours: a caller east of the US is on a later calendar day
-    # and asking for it is a Bad Request (PYQ-139).
+    # and asking for it is a Bad Request.
     today = pd.Timestamp.now(tz="America/New_York").normalize().tz_localize(None)
 
     class RecordingFred:
@@ -230,7 +227,7 @@ def test_a_ten_year_request_is_split_into_chunks_that_cover_the_whole_window(
 
 
 def test_fetch_macro_parses_real_recorded_vix_and_fred_payloads(monkeypatch):
-    """PYQ-243: every other test in this file hand-builds its VIX/FRED frames, which
+    """Every other test in this file hand-builds its VIX/FRED frames, which
     verifies our parsing against our own assumptions rather than the vendors'
     actual shapes. fredapi in particular talks to FRED over urllib, not `requests`
     (checked directly), so `_fetch_fred`/`_vintage_series` is the real boundary

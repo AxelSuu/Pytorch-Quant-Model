@@ -7,7 +7,7 @@ from pyquant import provenance
 
 
 def test_git_sha_is_memoized_after_the_first_call(tmp_path, monkeypatch):
-    """PYQ-279: git_sha() shells out to resolve a working tree's sha on the
+    """git_sha() shells out to resolve a working tree's sha on the
     first call, but a tree's sha can't change mid-process, so a second call
     for the same working tree must not shell out again."""
     repo = tmp_path / "repo"

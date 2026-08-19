@@ -27,7 +27,7 @@ def _default_is_retryable(exc: BaseException) -> bool:
 
     A 401 (bad key) or 404 (unknown symbol) is deterministic -- retrying it
     still fails, so it burns the whole retry budget (every configured sleep)
-    before surfacing the same error a first attempt would have (PYQ-151).
+    before surfacing the same error a first attempt would have.
     HTTP 429 and 5xx, connection/timeout errors, and any exception type this
     doesn't recognise are still retried -- they may be transient, and this
     keeps the previous "retry everything" default for failure modes outside
@@ -45,7 +45,7 @@ _sleep = time.sleep
 
 # Query-string secrets (token=..., api_key=...) that might otherwise reach a
 # WARNING log via a raised HTTPError's __str__(), which embeds the full request
-# URL (PYQ-150). Defense in depth: the known offender (Finnhub) was moved to
+# URL. Defense in depth: the known offender (Finnhub) was moved to
 # header auth, but this catches any other query-string secret the same way.
 _SECRET_QUERY_PARAM = re.compile(r"(?i)\b(token|api[_-]?key)=[^&\s]+")
 
@@ -69,7 +69,7 @@ def with_retry(
 
     ``exceptions`` bounds what's caught at all; ``is_retryable`` then decides
     whether a caught exception is worth spending the remaining budget on --
-    anything it rejects re-raises immediately (PYQ-151), regardless of
+    anything it rejects re-raises immediately, regardless of
     attempts remaining. ``jitter`` adds up to that fraction of the computed
     delay (uniform random), so concurrent callers don't retry in lockstep.
 

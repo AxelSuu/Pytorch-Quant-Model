@@ -1,11 +1,11 @@
-"""Is pooling actually helping, now that PYQ-116 aligned the calendar? (PYQ-315)
+"""Is pooling actually helping, now that the calendar has been aligned?
 
 One-off investigation script, not part of the test suite: trains per-symbol models and
 one pooled model over the same symbols, then scores the pooled model on *each* symbol's
 own validation slice separately (train()'s own reported metric for a pooled bundle is
 aggregated across every symbol, which cannot answer "did pooling help THIS symbol").
 
-Not rewritten over pyquant/experiments/sweep.py (PYQ-268), by deliberate choice: the
+Not rewritten over pyquant/experiments/sweep.py, by deliberate choice: the
 harness's "arms" are each independent `walk_forward_backtest` calls, but "pooled" here is
 not a `walk_forward_backtest` config override at all -- it is one bundle, trained once
 across every symbol via `train()`, then sliced per symbol at evaluation time. Forcing that

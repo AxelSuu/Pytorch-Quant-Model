@@ -1,13 +1,11 @@
-"""Compare training runs recorded in runs.jsonl, across every bundle (PYQ-259).
+"""Compare training runs recorded in runs.jsonl, across every bundle.
 
-`runs.jsonl` (PYQ-203) plus provenance (PYQ-225) plus dataset pins (PYQ-205) already
-record everything one run needs to be reproduced. What they cannot do is answer "which
-of my last 30 runs had the best skill, and what did they have in common" -- that means
-reading every bundle's `runs.jsonl` and lining the fields up, which is what this does.
+`runs.jsonl` plus provenance plus dataset pins already record everything one run
+needs to be reproduced. What they cannot do is answer "which of my last 30 runs
+had the best skill, and what did they have in common" -- that means reading every
+bundle's `runs.jsonl` and lining the fields up, which is what this does.
 
-This is the ~100-line alternative `backlog/features.md#pyq-259` evaluates against adding
-`mlflow` as a dependency; see that ticket's resolution note for the reasoning behind
-shipping this instead.
+This is the ~100-line alternative to adding `mlflow` as a dependency.
 
 Usage:
     uv run python scripts/runs.py compare

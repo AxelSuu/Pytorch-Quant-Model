@@ -1,4 +1,4 @@
-"""PYQ-239: does the training pipeline learn anything, and does it avoid learning noise?
+"""Does the training pipeline learn anything, and does it avoid learning noise?
 
 ``test_train_load_predict_roundtrip`` (test_tft.py) only asserts structural properties --
 bundle files exist, ``n_features > 0``, metrics land in ``[0, 1]``. A model that always

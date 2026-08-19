@@ -34,14 +34,14 @@ def fetch_sector_returns(
             etfs,
             # `end` alone is not passed through with `start=None`: yfinance
             # defaults a missing start to ~1 month before `end`, not the full
-            # period (PYQ-171).
+            # period.
             start=start or (_period_start(period, anchor=end) if end else None),
             end=end,
             # Honor an explicit range if *either* bound is given; only fall back
-            # to period when neither is set (PYQ-112).
+            # to period when neither is set.
             period=None if (start or end) else period,
             progress=False,
-            auto_adjust=AUTO_ADJUST,  # PYQ-228: one convention, one place
+            auto_adjust=AUTO_ADJUST,  # one convention, one place
         )
     except Exception as exc:
         logger.warning("Could not fetch sector ETFs: %s", exc)

@@ -36,8 +36,8 @@ def test_build_panel_drops_indicator_warmup_rows(monkeypatch, sample_ohlcv_df, s
 
     The panel starts where the *longest* indicator warm-up ends -- derived here
     rather than hardcoded, because which indicator binds is not fixed: it was
-    SMA_50's 49 rows until PYQ-137 lengthened the EMA warm-up past it. Hardcoding
-    the winner is what let PYQ-121/PYQ-132 hide behind SMA_50 in the first place.
+    SMA_50's 49 rows until the EMA warm-up was lengthened past it. Hardcoding
+    the winner is what let a bug hide behind SMA_50 in the first place.
     """
     _patch_prices(monkeypatch, sample_ohlcv_df)
     indicators = add_technical_indicators(sample_ohlcv_df)
@@ -51,7 +51,7 @@ def test_build_panel_drops_indicator_warmup_rows(monkeypatch, sample_ohlcv_df, s
 
 
 def test_build_panel_can_disable_technical_indicators(monkeypatch, sample_ohlcv_df, settings):
-    """DataConfig.use_indicators gates a price-only ablation arm (PYQ-316). There was
+    """DataConfig.use_indicators gates a price-only ablation arm. There was
     previously no way to ask for one short of hand-editing prices.py: use_indicators=True
     was hardcoded in the fetch_prices() call build_panel() makes.
     """
@@ -74,7 +74,7 @@ def test_build_panel_can_disable_technical_indicators(monkeypatch, sample_ohlcv_
 def test_build_panel_passes_the_configured_price_provider_through_to_fetch_prices(
     monkeypatch, sample_ohlcv_df, settings
 ):
-    """PYQ-277: `fetch_prices` supported a `provider=` argument, but nothing in
+    """`fetch_prices` supported a `provider=` argument, but nothing in
     `build_panel` ever passed one, so `DataConfig.price_provider` had no effect
     -- Tiingo was only reachable from a Python REPL."""
     seen = {}
@@ -94,7 +94,7 @@ def test_build_panel_passes_the_configured_price_provider_through_to_fetch_price
 def test_build_panel_joins_options_history_respecting_observation_time(
     monkeypatch, sample_ohlcv_df, settings
 ):
-    """PYQ-254: a snapshot observed on day T must never appear on a row dated
+    """A snapshot observed on day T must never appear on a row dated
     before T, and rows before the accumulated history begins must be neutral-filled
     with a has_options_history flag -- not dropped, which is what the panel's
     generic ffill()+dropna() would otherwise do to nearly the whole window, since
@@ -179,7 +179,7 @@ def test_build_panel_drops_target_symbols_own_sector_column(monkeypatch, sample_
 def test_build_panel_lands_post_close_news_on_the_next_trading_row(
     monkeypatch, sample_ohlcv_df, settings
 ):
-    """The leak PYQ-129 fixed was only visible across two files.
+    """The leak this test guards against was only visible across two files.
 
     fetch_sentiment picks the session; build_panel does the join. Each was
     self-consistent while the pair attached post-close headlines to the row
@@ -191,7 +191,7 @@ def test_build_panel_lands_post_close_news_on_the_next_trading_row(
     settings.finnhub_api_key = "dummy"
 
     # Pick the first Friday/Monday pair that survives the indicator warm-up,
-    # rather than a fixed index -- the warm-up length moves (PYQ-137).
+    # rather than a fixed index -- the warm-up length moves.
     sessions = add_technical_indicators(sample_ohlcv_df).dropna().index
     friday, monday = next(
         (a, b)
@@ -312,12 +312,12 @@ def test_make_dataset_builds_timeseries_dataset(monkeypatch, sample_ohlcv_df, se
     assert params["max_encoder_length"] == settings.training.max_encoder_length
 
 
-# --- PYQ-133: the fingerprint must cover which code computed the columns -----
+# --- the fingerprint must cover which code computed the columns -----
 
 
 def test_cache_fingerprint_changes_with_the_package_version(monkeypatch, settings):
-    """PYQ-121 redefined RSI_14 and PYQ-123 changed which rows survive, neither
-    of which altered anything the fingerprint covered -- so an upgraded install
+    """A redefinition of RSI_14 and a change to which rows survive neither
+    altered anything the fingerprint covered -- so an upgraded install
     happily served a panel built by the previous definition."""
     monkeypatch.setattr(provenance, "package_version", lambda: "1.0.0")
     before = dataset._cache_fingerprint("AAPL", settings, None, None)
@@ -346,7 +346,7 @@ def test_cache_fingerprint_records_no_secret_values(settings):
 
 @pytest.mark.parametrize("field_name", dataset.SCHEMA_DATA_FIELDS)
 def test_cache_fingerprint_changes_when_any_schema_field_toggles(settings, field_name):
-    """PYQ-148: use_options was added to tft.py's schema-field list without being
+    """use_options was added to tft.py's schema-field list without being
     added here, so a cached panel could be served across the opposite setting.
     Parametrized over SCHEMA_DATA_FIELDS itself so a future field added to that
     tuple is covered by construction, not by remembering to extend this test."""
@@ -364,7 +364,7 @@ def test_cache_fingerprint_changes_when_any_schema_field_toggles(settings, field
     assert cache.fingerprint_key(before) != cache.fingerprint_key(after)
 
 
-# --- PYQ-158: the settings fixture must never read the real repo's options dir
+# --- the settings fixture must never read the real repo's options dir
 
 
 def test_settings_fixture_isolates_options_history_from_the_real_repo(settings, tmp_path):
@@ -386,7 +386,7 @@ def test_panel_building_with_use_options_reenabled_still_reads_from_tmp_path(set
     assert history.empty  # nothing accumulated under a fresh tmp_path
 
 
-# --- PYQ-115: prediction rows must cover the future, not observed days -------
+# --- prediction rows must cover the future, not observed days -------
 
 
 def test_future_business_dates_starts_after_last_observed_date():
@@ -397,7 +397,7 @@ def test_future_business_dates_starts_after_last_observed_date():
     assert all(d.dayofweek < 5 for d in dates)
 
 
-# --- PYQ-130: the forecast dates must be sessions the exchange actually holds -
+# --- the forecast dates must be sessions the exchange actually holds -
 
 
 def test_future_business_dates_skips_an_observed_exchange_holiday():
@@ -406,7 +406,7 @@ def test_future_business_dates_skips_an_observed_exchange_holiday():
     pd.bdate_range returns Mon-Fri and knows nothing about market holidays, so
     it labelled a forecast step for a day on which no price will ever exist --
     unscoreable against reality, and a decoder row whose `dow` never occurs in
-    training data (PYQ-130).
+    training data.
     """
     dates = dataset.future_business_dates(pd.Timestamp("2026-07-02"), 5)
 
@@ -445,9 +445,9 @@ def test_extend_for_prediction_appends_exactly_the_dates_the_forecast_reports(
 ):
     """One set of dates across the appended rows, the table, the JSON and the PNG.
 
-    PYQ-115 made one helper the single source of truth for the forecast dates;
-    this asserts the model's decoder rows and that helper cannot drift apart
-    when the helper's definition changes (PYQ-130).
+    One helper is the single source of truth for the forecast dates; this
+    asserts the model's decoder rows and that helper cannot drift apart when
+    the helper's definition changes.
     """
     _patch_prices(monkeypatch, sample_ohlcv_df)
     df = dataset.panel_to_long(dataset.build_panel("AAPL", settings), "AAPL")
@@ -505,7 +505,7 @@ def test_extend_for_prediction_extends_each_symbol_independently(
         )
 
 
-# --- PYQ-116: pooled symbols must share one calendar -------------------------
+# --- pooled symbols must share one calendar -------------------------
 
 
 def test_align_time_index_maps_the_same_date_to_the_same_index(
@@ -539,14 +539,14 @@ def test_align_time_index_leaves_a_single_symbol_unchanged(monkeypatch, sample_o
     pd.testing.assert_series_equal(aligned["time_idx"], df["time_idx"], check_dtype=False)
 
 
-# --- PYQ-123: no back-filling future values into leading rows ----------------
+# --- no back-filling future values into leading rows ----------------
 
 
 def test_build_panel_does_not_backfill_a_late_starting_source(
     monkeypatch, sample_ohlcv_df, settings
 ):
     """A joined source that starts late must not have its first value carried
-    *backwards* into earlier rows -- that is look-ahead, same class as PYQ-101."""
+    *backwards* into earlier rows -- that is look-ahead."""
     _patch_prices(monkeypatch, sample_ohlcv_df)
     settings.data.use_macro = True
 
@@ -565,7 +565,7 @@ def test_build_panel_does_not_backfill_a_late_starting_source(
     assert (panel["VIX"] == 99.0).all()
 
 
-# --- PYQ-256: has_sentiment_data ---------------------------------------------
+# --- has_sentiment_data ---------------------------------------------
 
 
 def test_has_sentiment_data_separates_no_data_rows_from_genuinely_neutral_ones(
@@ -573,7 +573,7 @@ def test_has_sentiment_data_separates_no_data_rows_from_genuinely_neutral_ones(
 ):
     """Sentiment=0 means two different things -- "no coverage" for most training
     rows and "neutral news" at predict time -- and only the second ever occurs
-    live. The indicator column lets the model condition on which (PYQ-256)."""
+    live. The indicator column lets the model condition on which."""
     _patch_prices(monkeypatch, sample_ohlcv_df)
     settings.data.use_sentiment = True
     settings.finnhub_api_key = "dummy"
@@ -604,7 +604,7 @@ def test_has_sentiment_data_separates_no_data_rows_from_genuinely_neutral_ones(
 def test_has_sentiment_data_is_absent_when_sentiment_is_disabled(
     monkeypatch, sample_ohlcv_df, settings
 ):
-    """It must not appear when the source is off, or it would break the PYQ-118
+    """It must not appear when the source is off, or it would break the
     schema check for every bundle trained without sentiment."""
     _patch_prices(monkeypatch, sample_ohlcv_df)
     settings.data.use_sentiment = False

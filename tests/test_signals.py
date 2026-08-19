@@ -1,4 +1,4 @@
-"""Tests for PYQ-255's signal P&L accounting on hand-built signal series."""
+"""Tests for signal P&L accounting on hand-built signal series."""
 
 import pytest
 
@@ -12,7 +12,7 @@ def test_classify_signal_buy_requires_the_whole_band_above_zero():
 
 
 def test_classify_signal_confident_median_but_zero_straddling_band_is_hold():
-    """PYQ-206/PYQ-124: a wide band isn't a real signal even if the median looks
+    """A wide band isn't a real signal even if the median looks
     confident -- an inverted or merely wide band must not read as a confident BUY."""
     assert classify_signal(3.0, lower_pct=-1.0, upper_pct=6.0) == "HOLD"
 

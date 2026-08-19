@@ -1,4 +1,4 @@
-# PyQuant experiment config — AAPL baseline (PYQ-209).
+# PyQuant experiment config — AAPL baseline.
 #
 # Values here sit below environment variables but above the built-in defaults;
 # explicit CLI flags still win. Usage:

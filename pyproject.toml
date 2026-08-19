@@ -7,14 +7,14 @@ requires-python = ">=3.10,<3.13"
 license = { text = "MIT" }
 authors = [{ name = "Axel" }]
 # Majors are capped on the dependencies whose breaking changes would silently
-# change model *outputs* rather than fail loudly (PYQ-228). yfinance is the
-# pointed case: the declared `>=0.2.40` had already resolved to 1.4.1, whose
-# `Ticker.history` signature is just `(self, *args, **kwargs)`, and its
-# `auto_adjust` default flipped mid-0.2.x -- which changes every price level and
-# therefore every indicator and every trained model. `uv.lock` protects
-# developers and CI; it protects nobody who installs the package, and it did not
-# prevent that jump. The rest keep open upper bounds: capping everything ages
-# badly and PYQ-310's disposition is that a constraint should earn its place.
+# change model *outputs* rather than fail loudly. yfinance is the pointed case:
+# the declared `>=0.2.40` had already resolved to 1.4.1, whose `Ticker.history`
+# signature is just `(self, *args, **kwargs)`, and its `auto_adjust` default
+# flipped mid-0.2.x -- which changes every price level and therefore every
+# indicator and every trained model. `uv.lock` protects developers and CI; it
+# protects nobody who installs the package, and it did not prevent that jump.
+# The rest keep open upper bounds: capping everything ages badly, and a
+# constraint should earn its place rather than being applied by default.
 dependencies = [
     # Core ML / forecasting
     "torch>=2.2,<3",
@@ -30,7 +30,6 @@ dependencies = [
     # CLI / UI
     "typer>=0.12",
     "rich>=13.7",
-    "plotext>=5.2",
     "matplotlib>=3.8",
     # Config
     "pydantic-settings>=2.2",
@@ -43,10 +42,10 @@ dependencies = [
 sentiment = [
     "transformers>=4.40",
 ]
-# Optuna-backed hyperparameter search (PYQ-253, `pyquant tune`). pytorch-forecasting
-# itself gates optimize_hyperparameters() behind its own "tuning" extra with these
-# same bounds; matched here rather than widened, since it is pytorch-forecasting's
-# own compatibility contract, not ours to loosen.
+# Optuna-backed hyperparameter search (`pyquant tune`). pytorch-forecasting itself
+# gates optimize_hyperparameters() behind its own "tuning" extra with these same
+# bounds; matched here rather than widened, since it is pytorch-forecasting's own
+# compatibility contract, not ours to loosen.
 tuning = [
     "optuna>=3.1,<5",
     "optuna-integration",
@@ -57,32 +56,13 @@ tuning = [
     # points straight at.
     "tensorboard",
 ]
-# FastAPI service layer (PYQ-261), per the design note in docs/api-design.md.
-api = [
-    "fastapi>=0.110",
-    "uvicorn[standard]>=0.29",
-]
 dev = [
     "pytest>=8.0",
     "pytest-mock>=3.12",
-    # Coverage is measured, not gated (PYQ-230). Justified against doing nothing:
-    # investigations.md#pyq-304 was closed on a one-off local run whose number is
-    # already stale and unverifiable, and bugs.md#pyq-120 proved the interesting
-    # question is *which* paths are uncovered, not whether coverage exists.
-    # Dev-extra only, so it never reaches an installer.
+    # Coverage is measured, not gated: the interesting question is which paths
+    # are uncovered, not whether coverage exists as a number.
     "pytest-cov>=5.0",
     "ruff>=0.5",
-]
-
-# PEP 735 group rather than an optional-dependency extra, so the docs toolchain
-# never ships to installers (PYQ-232). Build with:
-#   uv run --group docs sphinx-build -b html docs docs/_build/html
-[dependency-groups]
-docs = [
-    "sphinx>=7.3",
-    "furo>=2024.1",
-    "myst-parser>=3.0",
-    "sphinx-autobuild>=2024.2",
 ]
 
 [project.scripts]
@@ -94,49 +74,36 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["pyquant"]
-# PEP 561 marker. The codebase is fully annotated and mypy-clean (PYQ-310), but
-# without this file no downstream consumer's type checker will use any of it --
-# the annotations are invisible outside the package (PYQ-260). Matters for the
-# planned API layer and for anyone importing pyquant as a library.
+# PEP 561 marker. The codebase is fully annotated and mypy-clean, but without
+# this file no downstream consumer's type checker will use any of it -- the
+# annotations are invisible outside the package to anyone importing pyquant as
+# a library.
 force-include = { "pyquant/py.typed" = "pyquant/py.typed" }
 
 [tool.ruff]
 line-length = 100
 target-version = "py310"
-# backlog/_archive/ is a frozen historical record (old backlog.py + its data),
-# archived rather than deleted when the backlog migrated to GitHub Issues --
-# "no longer live or enforced by CI" per CLAUDE.md. Linting dead code for style
-# would mean either maintaining it again or peppering a historical snapshot
-# with ignore comments it never had; excluding it keeps the snapshot verbatim.
-exclude = ["backlog/_archive"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "D"]
 # B008: typer.Option/Argument in defaults is the intended Typer pattern.
 ignore = ["E501", "B008"]
 
-# Docstring style is now a rule rather than a habit (PYQ-236). Enabling `D` on
-# the current tree found 19 issues in `pyquant/`, every one of them a *missing*
-# docstring (D101/D102/D103/D104) and not one a style violation -- so the
-# existing prose already is Google-convention, and `convention = "google"` also
-# auto-disables the D203/D213/D215/D4xx family that fights it. That is why there
-# is no hand-maintained ignore list here, unlike what the ticket anticipated.
+# Docstring style is a rule rather than a habit. `convention = "google"` also
+# auto-disables the D203/D213/D215/D4xx family that fights Google-style prose.
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
-# `D` is deliberately scoped to `pyquant/` (PYQ-236). Tree-wide it produced 201
-# findings, 176 of them D103 on test functions -- and this project's testing
-# convention is that a test's *name* carries the specification
+# `D` is deliberately scoped to `pyquant/`. Tree-wide it produced 201 findings,
+# 176 of them D103 on test functions -- and this project's testing convention
+# is that a test's *name* carries the specification
 # (`test_walk_forward_window_validation_targets_its_own_origin`), which a
-# docstring rule would dilute rather than enforce. `scripts/` and `docs/conf.py`
-# are build/maintenance configuration, not public API.
+# docstring rule would dilute rather than enforce. `scripts/` is build/maintenance
+# configuration, not public API.
 "tests/**" = ["D"]
 "scripts/**" = ["D"]
-"docs/**" = ["D"]
-# Seven public symbols were still undocumented when `D` was switched on, all in
-# files under concurrent edit in the same pass, so documenting them was deferred
-# rather than merged into someone else's diff (PYQ-236 records the full list).
+# A handful of public symbols were still undocumented when `D` was switched on.
 # These are per-*rule* rather than blanket `D` so new style violations still
 # fail; delete each line as its symbols get docstrings.
 "pyquant/analysis/calibrate.py" = ["D102"]  # to_dict, from_dict
@@ -144,25 +111,25 @@ convention = "google"
 "pyquant/config.py" = ["D102"]              # settings_customise_sources
 "pyquant/models/tft.py" = ["D101"]          # TrainResult, BacktestResult
 
-# Type-checking is available for local use but intentionally NOT gated in CI
-# (PYQ-310): a one-off survey found zero real issues at this setting — the only
-# findings were missing third-party stubs (handled below) and, under
-# --disallow-untyped-defs, annotation-completeness nits, no correctness bugs.
+# Type-checking is available for local use but intentionally NOT gated in CI: a
+# one-off survey found zero real issues at this setting — the only findings were
+# missing third-party stubs (handled below) and, under --disallow-untyped-defs,
+# annotation-completeness nits, no correctness bugs.
 # Run locally with: uvx mypy pyquant
 [tool.mypy]
 python_version = "3.12"
 ignore_missing_imports = true
 
-# Deliberately a one-off survey, not a CI gate (PYQ-245, matching PYQ-310's mypy
-# disposition): 1011 mutants, 769 killed / 225 survived / 17 uncovered (dead code,
-# see #203 -- prices._normalize_index is never called) after four rounds of "add a
-# test, kill the real gap" (an off-by-one at _wilder_average's exact-period
-# boundary, a closed-vs-open band boundary in calibration_coverage, an `or`/`and`
-# guard in compare_backtests that only diverges with exactly one side empty, and
-# _period_start going from zero tests to seven). Sampling the remaining 225 found
-# them dominated by one pattern -- mutated error-message text and off-by-one
-# defaults nothing calls positionally -- not further correctness gaps; recorded
-# rather than chased to zero. Run locally with: uvx mutmut run
+# Deliberately a one-off survey, not a CI gate: 1011 mutants, 769 killed / 225
+# survived / 17 uncovered (dead code, see #203 -- prices._normalize_index is
+# never called) after four rounds of "add a test, kill the real gap" (an
+# off-by-one at _wilder_average's exact-period boundary, a closed-vs-open band
+# boundary in calibration_coverage, an `or`/`and` guard in compare_backtests
+# that only diverges with exactly one side empty, and _period_start going from
+# zero tests to seven). Sampling the remaining 225 found them dominated by one
+# pattern -- mutated error-message text and off-by-one defaults nothing calls
+# positionally -- not further correctness gaps; recorded rather than chased to
+# zero. Run locally with: uvx mutmut run
 [tool.mutmut]
 source_paths = ["pyquant/analysis/metrics.py", "pyquant/data/prices.py"]
 also_copy = ["pyquant/"]
@@ -175,9 +142,9 @@ filterwarnings = [
     "ignore::UserWarning",
 ]
 
-# Coverage is reported, deliberately without a `fail_under` gate (PYQ-230):
-# the ask is visibility into *which* paths are uncovered, and a threshold on a
-# suite this young mostly teaches people to write tests that move a number.
+# Coverage is reported, deliberately without a `fail_under` gate: the ask is
+# visibility into *which* paths are uncovered, and a threshold on a suite this
+# young mostly teaches people to write tests that move a number.
 # Reproduce the CI figure locally with exactly one command:
 #   uv run pytest --cov --cov-report=term-missing -q
 # `--cov` is not in `addopts` on purpose -- the default `pytest -q` dev loop

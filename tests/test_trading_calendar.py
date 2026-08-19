@@ -1,4 +1,4 @@
-"""Tests for the NYSE trading calendar (PYQ-130).
+"""Tests for the NYSE trading calendar.
 
 Runs without the ML stack: the calendar is deliberately in its own module so
 ``analysis/`` can ask "what dates is this forecast for" without importing
@@ -72,7 +72,7 @@ def test_next_sessions_is_empty_for_a_non_positive_horizon():
 
 
 def test_next_sessions_is_total_past_the_fixed_margin_that_used_to_cap_it():
-    """PYQ-154: a fixed 15-business-day over-fetch margin came up short once
+    """A fixed 15-business-day over-fetch margin came up short once
     `count` grew large enough that more than 15 holidays fell in the span --
     verified directly at `count=380`, which used to raise instead of return.
     `next_sessions` must return exactly `count` dates for any `count`."""

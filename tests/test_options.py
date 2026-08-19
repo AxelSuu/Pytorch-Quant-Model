@@ -75,7 +75,7 @@ def test_fetch_options_snapshot_no_options_listed(monkeypatch):
 
 
 def test_fetch_options_snapshot_parses_a_real_recorded_chain(monkeypatch):
-    """PYQ-243: every other test here hand-builds a 3-column calls/puts frame
+    """Every other test here hand-builds a 3-column calls/puts frame
     (strike/volume/impliedVolatility). The real chain carries 14 columns
     (contractSymbol, lastTradeDate, bid/ask, inTheMoney, ...) -- this drives the
     real fetch_options_snapshot() parsing from one real recorded chain instead, so
@@ -179,7 +179,7 @@ def test_sentiment_label_thresholds(ratio, expected):
     assert snap.sentiment_label == expected
 
 
-# --- PYQ-254: accumulated snapshot history --------------------------------------
+# --- accumulated snapshot history --------------------------------------
 
 
 class _Settings:
@@ -207,7 +207,7 @@ def test_append_snapshot_writes_one_recorded_row(monkeypatch, tmp_path):
 
 def test_load_snapshot_history_is_empty_below_the_minimum_days(monkeypatch, tmp_path):
     """Not enough accumulated history to be a meaningful per-day feature yet --
-    empty (with the right columns), not a nearly-all-missing column (PYQ-254)."""
+    empty (with the right columns), not a nearly-all-missing column."""
     settings = _Settings(tmp_path)
     path = tmp_path / "AAPL.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)

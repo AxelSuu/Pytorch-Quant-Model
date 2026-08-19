@@ -7,11 +7,11 @@ time-varying input, because a constant/lookahead value would carry no historical
 signal. The model's volatility signal comes from the historical
 ``Realized_Vol_20`` feature in :mod:`pyquant.data.prices`.
 
-``append_snapshot``/``load_snapshot_history`` are PYQ-254's route out of that
+``append_snapshot``/``load_snapshot_history`` are the route out of that
 limitation: since there is no way to *fetch* a historical options-implied series,
 the only way to ever have one is to start *recording* today's snapshot every day,
 from today. Useless on day one; a genuinely proprietary dataset after enough days
-accumulate. Same publication-timing discipline as PYQ-101/PYQ-129 applies: a
+accumulate. Same publication-timing discipline as used elsewhere applies: a
 snapshot is recorded under the date it was actually observed (US/Eastern), so
 ``build_panel`` can only ever join it onto that day's row or later.
 """
@@ -40,7 +40,7 @@ SNAPSHOT_COLUMNS = ["OptionsPutCallRatio", "OptionsATMIV", "OptionsIVSkew"]
 
 # Below this many distinct recorded days, the accumulated history is too sparse to
 # be a meaningful per-day feature -- nearly every training row would be
-# structurally missing it, the same trap PYQ-140 found for sentiment at the
+# structurally missing it, the same trap found for sentiment at the
 # vendor's own free-tier coverage limit. Skipped with a logged notice rather than
 # joined as a nearly-empty column.
 MIN_SNAPSHOT_DAYS = 20
@@ -81,7 +81,7 @@ def _spot_price(ticker: yf.Ticker) -> float | None:
     except Exception:
         pass
     try:
-        hist = ticker.history(period="1d", auto_adjust=AUTO_ADJUST)  # PYQ-228
+        hist = ticker.history(period="1d", auto_adjust=AUTO_ADJUST)
         if not hist.empty:
             return float(hist["Close"].iloc[-1])
     except Exception:
@@ -127,12 +127,12 @@ def fetch_options_snapshot(symbol: str) -> OptionsSnapshot:
 def append_snapshot(symbol: str, settings) -> Path:
     """Fetch today's snapshot and append it to ``symbol``'s accumulated history.
 
-    Written to ``settings.options_history_dir / f"{symbol}.jsonl"`` (PYQ-254).
+    Written to ``settings.options_history_dir / f"{symbol}.jsonl"``.
     ``settings`` is typed loosely (not ``pyquant.config.Settings``) to avoid a
     circular import; any object with an ``options_history_dir`` path attribute
     works. The recorded ``date`` is the US/Eastern calendar date the snapshot was
     actually observed on, so a later join can never backfill it onto an earlier
-    row (the same discipline PYQ-101/PYQ-129 apply to macro/sentiment).
+    row (the same discipline applied to macro/sentiment).
     """
     symbol = symbol.upper()
     snap = fetch_options_snapshot(symbol)

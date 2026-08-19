@@ -62,7 +62,7 @@ def test_read_pin_returns_none_when_missing(tmp_path):
     assert cache.read_pin(tmp_path, "nope") is None
 
 
-# --- PYQ-155: writes must be atomic; reads must survive corruption -----------
+# --- writes must be atomic; reads must survive corruption -----------
 
 
 def test_write_cache_leaves_no_tmp_file_behind(tmp_path):
@@ -105,8 +105,6 @@ def test_read_pin_raises_a_clear_error_on_a_truncated_pickle(tmp_path):
 
 
 def test_prune_expired_removes_only_stale_entries_and_keeps_pins(tmp_path):
-    """`cache prune` must remove expired entries without touching valid ones or
-    any pins (PYQ-221)."""
     df = _df()
     cache.write_cache(tmp_path, "stale", df, now=0.0)
     cache.write_cache(tmp_path, "fresh", df, now=10000.0)
@@ -132,7 +130,7 @@ def test_cache_stats_counts_entries_and_pins(tmp_path):
     assert stats["pins"] == ["p1"]
 
 
-# --- PYQ-133: a pin must not outlive the code that defined its columns -------
+# --- a pin must not outlive the code that defined its columns -------
 
 
 def test_pin_metadata_records_the_version_and_the_column_list(tmp_path):
@@ -152,9 +150,10 @@ def test_pin_metadata_records_the_version_and_the_column_list(tmp_path):
 
 
 def test_read_pin_warns_when_the_recorded_version_differs(tmp_path, caplog):
-    """PYQ-121 redefined RSI_14. A pin created before it replays the *old*
-    definition forever, into a bundle whose provenance records the new sha --
-    a reproducibility claim that is false and undetectably so."""
+    """If a later change redefines a column (e.g. RSI_14), a pin created
+    before it replays the *old* definition forever, into a bundle whose
+    provenance records the new sha -- a reproducibility claim that is false
+    and undetectably so."""
     cache.write_pin(tmp_path, "experiment-1", _df())
     meta_path = tmp_path / "pins" / "experiment-1.meta.json"
     meta = json.loads(meta_path.read_text())
@@ -220,7 +219,7 @@ def test_git_sha_returns_none_when_the_package_lives_in_an_unrelated_repo(tmp_pa
     """A pip-installed package can sit inside *some other* git repo (a vendored
     dependency tree, a conda env under version control, a monorepo with a
     committed venv). Recording that repo's sha as PyQuant's provenance is
-    silently wrong, which is worse than absent (PYQ-134)."""
+    silently wrong, which is worse than absent."""
     import subprocess
 
     unrelated = tmp_path / "unrelated"

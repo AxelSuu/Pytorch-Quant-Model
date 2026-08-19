@@ -1,19 +1,19 @@
-"""Environment and bundle health check (PYQ-263).
+"""Environment and bundle health check.
 
 The project has a lot of optional, silently-degrading surface: two API keys, an
 optional extra, a TTL cache, named pins, bundles that record a config and a
 feature schema, and an accelerator that may or may not be there. Every one of
 those degrades gracefully by design, which is correct -- and which also means a
-user cannot easily tell what is actually switched on. PYQ-139 is the cautionary
-case: an entire vendor dropped out and the only trace was one log line.
+user cannot easily tell what is actually switched on. One cautionary case: an
+entire vendor dropped out and the only trace was one log line.
 
 The genuinely useful part is the last check: whether each existing bundle's
 recorded feature schema *can still be satisfied right now*. That turns "your
 bundle is broken" from a runtime error at forecast time into a proactive one.
 
 Kept out of ``cli/`` so the same report can back a ``/healthz`` endpoint
-(PYQ-213/PYQ-261) without going through Typer, and out of ``models/`` so
-importing it does not drag in torch until it is actually needed.
+without going through Typer, and out of ``models/`` so importing it does not
+drag in torch until it is actually needed.
 """
 
 from __future__ import annotations
@@ -140,9 +140,8 @@ def _bundle_health(bundle_dir: Path, settings: Settings) -> BundleHealth:
     )
 
     # Which sources the bundle needs, versus which are switched on now. A bundle
-    # trained with sentiment cannot be served with `use_sentiment=False`: that is
-    # exactly the PYQ-118 mismatch, and PYQ-119 made it detectable by recording
-    # the config.
+    # trained with sentiment cannot be served with `use_sentiment=False`: that
+    # mismatch is detectable because the config is recorded.
     needs = {
         "use_macro": any(f.startswith(("VIX", "FedFunds", "YieldSpread", "CPI")) for f in features),
         "use_sectors": any(f.startswith("SEC_") for f in features),

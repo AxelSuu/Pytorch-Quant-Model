@@ -1,5 +1,5 @@
 """Tests for analysis/serialize.py -- the machine-readable contract behind
-``--format json``, ``meta.json`` and every pyquant/api/ response body (PYQ-272).
+``--format json``, ``meta.json`` and every pyquant/api/ response body.
 
 A silent key rename here breaks downstream consumers with nothing failing, so
 every serializer gets an explicit key-set assertion (fails loudly on a rename
@@ -132,7 +132,7 @@ def test_evaluation_to_dict_keys_are_stable():
 
 
 def test_evaluation_to_dict_keeps_every_rate_next_to_its_sample_size():
-    """PYQ-117: a rate reported without its denominator is unreadable."""
+    """A rate reported without its denominator is unreadable."""
     d = evaluation_to_dict(_ev(n_samples=5, n_points=25))
     assert d["n_samples"] == 5
     assert d["n_points"] == 25
@@ -159,7 +159,7 @@ def test_forecast_to_dict_keys_are_stable():
 
 
 def test_forecast_to_dict_omits_median_when_0_5_is_not_configured():
-    """PYQ-106: median/expected_return_pct require 0.5 among the quantiles."""
+    """median/expected_return_pct require 0.5 among the quantiles."""
     fc = _forecast()
     fc.quantiles = [0.1, 0.9]
     d = forecast_to_dict(fc)
@@ -213,7 +213,7 @@ def test_train_result_to_dict_keys_are_stable_and_skill_ci_is_explicitly_null():
         "evaluation",
         "skill_ci",
     }
-    # PYQ-270: a single held-out split has no per-window series to bootstrap
+    # A single held-out split has no per-window series to bootstrap
     # from -- explicitly null, not a fabricated interval, and not omitted
     # either (a consumer distinguishing "no CI" from "field doesn't exist").
     assert d["skill_ci"] is None
@@ -239,14 +239,14 @@ def test_backtest_to_dict_keys_are_stable():
 
 
 def test_backtest_to_dict_signals_calibrated_defaults_false():
-    """PYQ-149: signals never carry a conformal offset today -- a JSON
+    """Signals never carry a conformal offset today -- a JSON
     consumer must see that explicitly rather than assume `scan()` parity."""
     d = backtest_to_dict(_backtest_result())
     assert d["signals_calibrated"] is False
 
 
 def test_backtest_to_dict_origins_match_per_window_order():
-    """PYQ-266: origins are what lets compare_backtests verify two backtests
+    """Origins are what lets compare_backtests verify two backtests
     were scored on the same windows -- order must be preserved through serialization."""
     br = _backtest_result(origins=(50, 60, 70))
     br.per_window = [_ev(), _ev(), _ev()]

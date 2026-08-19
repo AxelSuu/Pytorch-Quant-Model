@@ -1,4 +1,4 @@
-"""Pluggable price providers must be genuinely substitutable (PYQ-258)."""
+"""Pluggable price providers must be genuinely substitutable."""
 
 import numpy as np
 import pandas as pd
@@ -107,8 +107,8 @@ def test_normalization_drops_vendor_extras_and_sorts_ascending():
 
 
 def test_tiingo_orders_its_response_and_requests_adjusted_fields():
-    """The adjustment convention is chosen here, not inherited from a default --
-    the PYQ-228 failure mode. Tiingo serves both raw and adjusted."""
+    """The adjustment convention is chosen here, not inherited from a vendor
+    default that can silently change. Tiingo serves both raw and adjusted."""
     session = _FakeTiingoSession(_tiingo_shaped_payload())
 
     frame = TiingoProvider(api_key="k", session=session).fetch_ohlcv("AAPL", period="1y")

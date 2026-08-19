@@ -22,7 +22,7 @@ class Interpretation:
     ``panel_index`` records the dates those weights were computed over, so the
     attention vector can be aligned to real calendar days rather than to
     positions. Whether these weights mean what ``explain`` presents them as is
-    itself an open question — see investigations.md#pyq-314.
+    itself an open question.
     """
 
     symbol: str
@@ -32,7 +32,7 @@ class Interpretation:
     # The bundle's own recorded skill_vs_baseline (None if the bundle predates
     # evaluation being recorded). An interpretation of a model that does not
     # outperform persistence describes what the model attends to, not what moves
-    # the price (investigations.md#pyq-314) -- carried here so every consumer
+    # the price -- carried here so every consumer
     # (CLI, --format json, a future API) can show that caveat next to the
     # numbers it qualifies, rather than presenting them with equal confidence
     # regardless of whether the bundle is any good.
@@ -64,7 +64,7 @@ def explain_forecast(
     symbol = symbol.upper()
     bundle = bundle or tft.load(symbol, settings)
     # Same reasoning as generate_forecast: the panel must match the bundle's own
-    # recorded data config, not the live defaults (PYQ-119).
+    # recorded data config, not the live defaults.
     settings = tft.settings_for_bundle(bundle, settings)
     panel = build_panel(symbol, settings)
     df = panel_to_long(panel, symbol)

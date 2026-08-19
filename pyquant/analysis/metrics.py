@@ -26,10 +26,9 @@ def warn_on_quantile_crossing(predictions: np.ndarray, quantiles: list[float]) -
     """Warn if quantiles cross (a higher quantile below a lower one).
 
     ``predictions`` is (..., n_quantiles), ordered ascending to match
-    ``quantiles``. QuantileLoss does not enforce monotonicity pointwise
-    (PYQ-216), so surface any crossing rather than silently scoring/rendering a
-    band whose lower bound exceeds its upper. Returns the number of crossed
-    points.
+    ``quantiles``. QuantileLoss does not enforce monotonicity pointwise, so
+    surface any crossing rather than silently scoring/rendering a band whose
+    lower bound exceeds its upper. Returns the number of crossed points.
     """
     preds = np.asarray(predictions, dtype=float)
     if preds.shape[-1] < 2:
@@ -119,9 +118,8 @@ def crps_from_quantiles(
     scoring rule for a full predictive distribution: unlike coverage it cannot be
     gamed by widening the band, and unlike MAE it scores the whole distribution
     rather than the median. That is what makes it the right number for comparing
-    this model against a differently-shaped baseline (PYQ-249's foundation model),
-    and it collapses PYQ-227's per-quantile pinball table into one figure
-    (PYQ-252).
+    this model against a differently-shaped baseline (e.g. a foundation model),
+    and it collapses a per-quantile pinball table into one figure.
 
     Approximating it by averaging pinball loss over a finite quantile grid is the
     standard discrete estimator; with only three quantiles it is coarse, so it is
@@ -136,11 +134,11 @@ def winkler_score(actuals: np.ndarray, lower: np.ndarray, upper: np.ndarray, alp
     """Interval score: band width plus a ``2/alpha`` penalty for each miss.
 
     Scores an interval on coverage *and* width in one number, which is exactly
-    the diagnosis plain coverage cannot give: PYQ-117's 99.3%-on-a-nominal-80%
-    band looks excellent by coverage alone and is in fact nearly uninformative,
+    the diagnosis plain coverage cannot give: a 99.3%-on-a-nominal-80% band
+    looks excellent by coverage alone and is in fact nearly uninformative,
     because it achieves that coverage by being enormous. Winkler penalises the
     width directly, so the pathology shows up as a bad score rather than a good
-    one (PYQ-252). Lower is better.
+    one. Lower is better.
 
     ``alpha`` is the nominal miss rate of the band -- 0.2 for a p10-p90 interval.
     """
@@ -162,12 +160,12 @@ def pit_values(actuals: np.ndarray, predictions: np.ndarray, quantiles: list[flo
     mapped to its own CDF value by interpolating between them. A calibrated
     forecaster produces uniform PIT values; U-shaped means overconfident
     (too many outcomes in the tails), hump-shaped means underconfident -- the
-    expected shape here given a band covering 99.3% of a nominal 80% (PYQ-252).
+    expected shape here given a band covering 99.3% of a nominal 80%.
 
     One histogram replaces several numbers, which is why this is worth rendering
     rather than only tabulating.
 
-    Edge-clamped, not extrapolated (PYQ-153): ``np.interp`` saturates outside
+    Edge-clamped, not extrapolated: ``np.interp`` saturates outside
     its knot range by construction, so with the default three quantiles
     (p10/p50/p90) every actual below the predicted p10 maps to exactly 0.1 and
     every actual above p90 maps to exactly 0.9 -- a point mass at each band
@@ -178,7 +176,7 @@ def pit_values(actuals: np.ndarray, predictions: np.ndarray, quantiles: list[flo
     """
     actuals = np.asarray(actuals, dtype=float).reshape(-1)
     preds = np.asarray(predictions, dtype=float).reshape(-1, len(quantiles))
-    # Sorting guards the non-monotonic bands QuantileLoss can emit (PYQ-216/124);
+    # Sorting guards the non-monotonic bands QuantileLoss can emit;
     # np.interp requires an increasing x.
     preds = np.sort(preds, axis=-1)
     return np.array(
@@ -196,7 +194,7 @@ def skill_vs_baseline_from_maes(
     off a bundle's own meta.json (rather than a live ``EvaluationMetrics``
     instance) needs to recompute it the same way every other reader does
     (`analysis.interpret._bundle_skill`, the API's ``GET /symbols``/``GET
-    /metrics/{symbol}``, PYQ-283). ``None`` when ``baseline_mae`` is missing or
+    /metrics/{symbol}``). ``None`` when ``baseline_mae`` is missing or
     zero, distinguishing "not recorded" from a real zero-skill result.
     """
     if not baseline_mae:
@@ -241,17 +239,17 @@ def moving_block_bootstrap_interval(
 def skill_confidence_interval(
     per_window: list[EvaluationMetrics], **kwargs
 ) -> tuple[float, float] | None:
-    """Moving-block bootstrap CI for skill across walk-forward windows (PYQ-270).
+    """Moving-block bootstrap CI for skill across walk-forward windows.
 
     Bootstraps the per-window ``skill_vs_baseline`` values themselves -- the
-    mean-of-ratios estimator the per-window table already reports (PYQ-141),
-    not the pooled-ratio headline `aggregate_metrics` computes. The two are
-    different statistics; this is an interval on the former, reused because
-    it is the series a window-level bootstrap can actually be built from.
+    mean-of-ratios estimator the per-window table already reports, not the
+    pooled-ratio headline `aggregate_metrics` computes. The two are different
+    statistics; this is an interval on the former, reused because it is the
+    series a window-level bootstrap can actually be built from.
 
     ``block_size=1``, deliberately: each entry in ``per_window`` is already a
     whole walk-forward window's pooled metrics, and consecutive origins are
-    disjoint (invariant 7 / PYQ-127) -- there is no overlapping-data
+    disjoint (invariant 7) -- there is no overlapping-data
     correlation between windows for a wider block to preserve, unlike the
     within-window overlap a point-level bootstrap corrects for. This is the
     same "windows are the independent unit" assumption `effective_n_samples`
@@ -272,7 +270,7 @@ def directional_accuracy_confidence_interval(
 ) -> tuple[float, float] | None:
     """Moving-block bootstrap CI for directional accuracy across walk-forward windows.
 
-    Same block-size reasoning as `skill_confidence_interval` (PYQ-270): this
+    Same block-size reasoning as `skill_confidence_interval`: this
     used to be called with ``block_size = max(1, horizon)``, a point-level
     overlap correction mistakenly applied to a series whose elements are
     already whole windows -- at the default 5 windows / 5-day horizon that
@@ -288,12 +286,12 @@ def directional_accuracy_confidence_interval(
 
 @dataclass
 class ScoredWindows:
-    """The per-window results + window identity `compare_backtests` needs (PYQ-266).
+    """The per-window results + window identity `compare_backtests` needs.
 
     Deliberately not `models.tft.BacktestResult` itself: that module imports
     Lightning/pytorch-forecasting, and `analysis/` must stay free of both (the
-    layering rule CLAUDE.md states and PYQ-267's own resolution ran into when
-    `serialize.py` tried the reverse import). Any caller holding a
+    layering rule CLAUDE.md states, which `serialize.py` ran into when it once
+    tried the reverse import). Any caller holding a
     `BacktestResult` builds one with
     ``ScoredWindows(result.per_window, result.origins)``.
     """
@@ -304,7 +302,7 @@ class ScoredWindows:
 
 @dataclass
 class PairedComparison:
-    """A moving-block-bootstrapped, window-paired comparison of two backtests' skill (PYQ-266).
+    """A moving-block-bootstrapped, window-paired comparison of two backtests' skill.
 
     The two configurations are scored on the *same* walk-forward windows, so
     their difference is paired, not two independent marginal intervals --
@@ -322,10 +320,9 @@ class PairedComparison:
     def excludes_zero(self) -> bool:
         """True when the interval does not straddle zero.
 
-        The pre-registrable form of "is this difference real" that
-        investigations.md#pyq-322 asks for: "flip the default when the paired
-        interval excludes zero" can be written down before the run, unlike
-        "when the number looks better."
+        The pre-registrable form of "is this difference real": "flip the
+        default when the paired interval excludes zero" can be written down
+        before the run, unlike "when the number looks better."
         """
         return self.ci_low > 0.0 or self.ci_high < 0.0
 
@@ -345,13 +342,14 @@ def compare_backtests(
     guard is the whole value of the paired framing over two eyeballed marginal
     intervals. Both sides need a non-empty, equal, elementwise-identical
     ``origins`` list (``models.tft.walk_forward_backtest`` populates it); a
-    `BacktestResult` built before PYQ-266, or from a different symbol/window
-    count/step, fails this and raises rather than being silently compared.
+    `BacktestResult` predating recorded window origins, or built from a
+    different symbol/window count/step, fails this and raises rather than
+    being silently compared.
 
     ``block_size`` defaults to the horizon recorded on ``a``'s first window
     (``n_points / n_samples``, the same derivation `EvaluationMetrics.
     effective_n_samples` uses) so overlapping windows don't inflate
-    significance, per PYQ-251's own reasoning; pass it explicitly to override.
+    significance; pass it explicitly to override.
     """
     if not a.origins or not b.origins:
         raise ValueError(
@@ -391,7 +389,7 @@ def compare_backtests(
 
 @dataclass
 class PerHorizonMetrics:
-    """One decoder step's metrics, isolated from the horizon-wide mean (PYQ-267).
+    """One decoder step's metrics, isolated from the horizon-wide mean.
 
     Every field on `EvaluationMetrics` above averages over h=1..horizon, which
     discards exactly the structure most likely to distinguish a model that is
@@ -422,7 +420,7 @@ class PerHorizonMetrics:
 class EvaluationMetrics:
     """Model quality vs. a naive baseline, direction, and quantile calibration.
 
-    ``n_samples``/``n_points`` travel with the metrics deliberately (PYQ-117): a
+    ``n_samples``/``n_points`` travel with the metrics deliberately: a
     directional accuracy of 100.0% means something very different from 5 points
     than from 500, and every consumer -- the Rich tables, ``--format json``,
     meta.json -- should be able to say which it got.
@@ -437,7 +435,7 @@ class EvaluationMetrics:
     quantile_exceedance: dict[float, float] = field(default_factory=dict)
     pinball_losses: dict[float, float] = field(default_factory=dict)
     # Proper scoring rule over the whole predictive distribution, and an interval
-    # score that charges for width as well as coverage (PYQ-252). Both are
+    # score that charges for width as well as coverage. Both are
     # "lower is better", unlike every rate above.
     crps: float = 0.0
     winkler_score: float = 0.0
@@ -445,13 +443,13 @@ class EvaluationMetrics:
     # the Rich tables (it is a distribution, not a number) but carried here so
     # `pyquant calibration` and --format json can both reach it.
     pit: list[float] = field(default_factory=list)
-    # The per-horizon-step profile the fields above collapse into a mean over
-    # (PYQ-267). Empty for metrics built without it (e.g. hand-constructed in
-    # older tests/scripts) rather than raising -- this is additive detail, not
-    # a required input.
+    # The per-horizon-step profile the fields above collapse into a mean over.
+    # Empty for metrics built without it (e.g. hand-constructed in older
+    # tests/scripts) rather than raising -- this is additive detail, not a
+    # required input.
     per_horizon: list[PerHorizonMetrics] = field(default_factory=list)
-    # MAE against every comparator in analysis/baselines.py, not only persistence
-    # (PYQ-275) -- persistence is uniquely favourable to the null on a
+    # MAE against every comparator in analysis/baselines.py, not only
+    # persistence -- persistence is uniquely favourable to the null on a
     # near-random-walk level series, so failing to beat it alone is weak
     # evidence. Always has a "persistence" key equal to `baseline_mae` above;
     # populated with the rest only when `evaluate_predictions` is given
@@ -478,7 +476,7 @@ class EvaluationMetrics:
 
     @property
     def strongest_baseline(self) -> tuple[str, float] | None:
-        """The (name, mae) of whichever baseline has the *lowest* MAE (PYQ-275).
+        """The (name, mae) of whichever baseline has the *lowest* MAE.
 
         The lowest-MAE baseline is the hardest one for the model to beat, and
         therefore the honest one to headline skill against -- reporting skill
@@ -502,7 +500,7 @@ class EvaluationMetrics:
 
     @property
     def effective_n_samples(self) -> int:
-        """Approximate non-overlapping windows behind the reported rates (PYQ-251)."""
+        """Approximate non-overlapping windows behind the reported rates."""
         if not self.n_samples or not self.n_points:
             return 0
         horizon = max(1, round(self.n_points / self.n_samples))
@@ -525,8 +523,8 @@ def evaluate_predictions(
 
     ``history`` is each sample's full encoder window, ``(n_samples,
     encoder_length)``, in the same units as ``actuals`` -- pass it to also
-    score against analysis/baselines.py's comparators beyond persistence
-    (PYQ-275). Optional and additive: without it, ``EvaluationMetrics.
+    score against analysis/baselines.py's comparators beyond persistence.
+    Optional and additive: without it, ``EvaluationMetrics.
     baseline_maes`` still carries a "persistence" entry (the same value as
     ``baseline_mae``), just none of the others.
     """
@@ -547,7 +545,7 @@ def evaluate_predictions(
     # it remains the final observed close, preserving legacy bundle semantics.
     baseline = np.zeros(n_samples) if target == "log_return" else last_observed
     # Isolate each decoder step before the horizon axis gets averaged away
-    # below (PYQ-267). `[:, h : h + 1]` rather than `[:, h]` keeps the 2D shape
+    # below. `[:, h : h + 1]` rather than `[:, h]` keeps the 2D shape
     # persistence_baseline_mae/directional_hit_rate broadcast `baseline`
     # against.
     per_horizon = [
@@ -567,7 +565,7 @@ def evaluate_predictions(
     # "persistence" always matches `baseline_mae` below -- same target-aware
     # computation (zero return for log_return, last close otherwise) -- so the
     # two never silently disagree. The other comparators don't have that
-    # target-specific convention; they read `history` directly (PYQ-275).
+    # target-specific convention; they read `history` directly.
     baseline_mae_by_name = {"persistence": persistence_baseline_mae(actuals, baseline)}
     if history is not None:
         baseline_mae_by_name.update(
@@ -603,23 +601,23 @@ def aggregate_metrics(results: list[EvaluationMetrics]) -> EvaluationMetrics:
 
     The sample counts *sum* -- five windows of five points is 25 points of
     evidence, and averaging them back down to 5 would throw away the only thing
-    that makes an aggregate worth more than a single window (PYQ-117).
+    that makes an aggregate worth more than a single window.
 
     Every rate and error metric is therefore weighted by its window's
     ``n_points``, so the aggregate is the true rate *over the reported
     denominator*. An unweighted mean paired with a summed denominator computes
     numerator and denominator two different ways, and reads as a pooled figure
-    it is not (PYQ-136). The two coincide only when every window has the same
-    point count -- which is true of today's ``predict=True`` backtest and stops
-    being true the moment windows differ in size (PYQ-250's embargo, a pooled
-    multi-symbol backtest).
+    it is not. The two coincide only when every window has the same point
+    count -- which is true of today's ``predict=True`` backtest and stops
+    being true the moment windows differ in size (e.g. an embargo, or a
+    pooled multi-symbol backtest).
 
-    Windows carrying no point count at all (metrics built without PYQ-117's
-    counts) cannot be weighted, so they fall back to an unweighted mean.
+    Windows carrying no point count at all (metrics built without recorded
+    point counts) cannot be weighted, so they fall back to an unweighted mean.
     """
     if not results:
         # np.average([], weights=[]) raises ZeroDivisionError, not something a
-        # caller would expect from an aggregation function (PYQ-156) -- reachable
+        # caller would expect from an aggregation function -- reachable
         # via `pyquant backtest SYMBOL --windows 0`, which produces an empty
         # `cutoffs` list. ValueError is in cli/app.py's EXPECTED_FAILURES, so this
         # renders as a clean CLI error instead of a raw traceback.
@@ -655,7 +653,7 @@ def aggregate_metrics(results: list[EvaluationMetrics]) -> EvaluationMetrics:
 
 
 def _pool_per_horizon(results: list[EvaluationMetrics]) -> list[PerHorizonMetrics]:
-    """Position-wise pool of `per_horizon` across windows (PYQ-267).
+    """Position-wise pool of `per_horizon` across windows.
 
     Weighted by each window's `n_samples`, not `n_points` like the top-level
     `pooled()` above: a `PerHorizonMetrics` entry already isolates one step, so

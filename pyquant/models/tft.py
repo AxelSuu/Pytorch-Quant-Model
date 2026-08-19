@@ -55,7 +55,7 @@ logger = logging.getLogger(__name__)
 class TrainResult:
     symbols: list[str]
     bundle_dir: Path
-    # The best checkpoint's loss on the *selection* window (PYQ-143), not on
+    # The best checkpoint's loss on the *selection* window, not on
     # the window `evaluation` below is computed from -- it is what
     # EarlyStopping/ModelCheckpoint monitored, so it is a selection-event
     # statistic and optimistically biased by construction (the same reason
@@ -75,14 +75,14 @@ class BacktestResult:
     aggregated: EvaluationMetrics
     # Populated only when walk_forward_backtest(..., compute_signals=True): the
     # BUY/SELL/HOLD scan() would have emitted at each origin, and the realized
-    # percent move over that origin's horizon (PYQ-255). Kept optional rather
+    # percent move over that origin's horizon. Kept optional rather
     # than always computed -- it costs one extra forward pass per window.
     signals: list[str] = field(default_factory=list)
     signal_returns_pct: list[float] = field(default_factory=list)
-    # Always False (PYQ-149): `_window_signal` reads straight from
+    # Always False: `_window_signal` reads straight from
     # `_raw_validation_arrays`, with no conformal fit/offset step anywhere in
     # `walk_forward_backtest` -- unlike `scan()`, which applies the trained
-    # bundle's calibrated offset (PYQ-248) to every band it shows. With
+    # bundle's calibrated offset to every band it shows. With
     # `TrainingConfig.calibration_days > 0` this evaluation measures a
     # different (pessimistic, uncalibrated) band than a deployed bundle's
     # signals would show; a caller must not read `signals`/`signal_returns_pct`
@@ -91,7 +91,7 @@ class BacktestResult:
     # consumer doesn't have to know to go looking for the caveat in prose.
     signals_calibrated: bool = False
     # This backtest's window origins (each window's `cutoff`, i.e. its decoder
-    # starts at `cutoff + 1`), in the same order as `per_window` (PYQ-266). Lets
+    # starts at `cutoff + 1`), in the same order as `per_window`. Lets
     # `analysis.metrics.compare_backtests` verify two results were scored on
     # literally the same walk-forward windows before treating their per-window
     # differences as paired -- comparing unlike windows is the failure mode a
@@ -104,9 +104,9 @@ class SeedSweepResult:
     """Multiple independent walk-forward backtests of the same configuration, one per seed.
 
     Every number this project has ever reported is one draw from one seed
-    (`TrainingConfig.seed`, fixed at 42); this is the tooling half of
-    investigations.md#pyq-321's question -- how much of that number is
-    initialisation noise rather than signal (PYQ-265). `per_seed` retains
+    (`TrainingConfig.seed`, fixed at 42); this is the tooling for answering
+    how much of that number is initialisation noise rather than signal.
+    `per_seed` retains
     every individual `BacktestResult`, not just the summary below, so
     `analysis.metrics.compare_backtests` can consume them pairwise -- e.g.
     comparing seed-by-seed across two different configurations, once such a
@@ -144,7 +144,7 @@ class SeedSweepResult:
 
 @dataclass
 class TuneResult:
-    """An Optuna hyperparameter search (PYQ-253), plus its winner's honest score.
+    """An Optuna hyperparameter search, plus its winner's honest score.
 
     ``held_out_evaluation`` comes from data the search never trained or selected
     on -- every trial is a selection event, so the in-search score
@@ -166,7 +166,7 @@ class FeatureSchemaMismatch(RuntimeError):
     """A bundle's trained features are not all present in the freshly built panel.
 
     Raised instead of letting pytorch-forecasting fail with a bare ``KeyError``
-    naming one column and nothing else (PYQ-118).
+    naming one column and nothing else.
     """
 
 
@@ -225,8 +225,8 @@ def build_model(
 def _bundle_dir(settings: Settings, name: str) -> Path:
     """The on-disk directory for bundle ``name``, guaranteed inside ``checkpoint_dir``.
 
-    Belt and braces beneath the API layer's request-schema validation
-    (PYQ-145): a ``name`` like ``"../../etc"`` reaches this function directly
+    Belt and braces beneath the API layer's request-schema validation:
+    a ``name`` like ``"../../etc"`` reaches this function directly
     from a POST body (unlike a GET route's ``{symbol}``, a JSON body field
     isn't subject to Starlette's `/`-rejecting path-parameter matching), and
     from here flows straight into ``mkdir``/``torch.save``. Checked here too so
@@ -253,8 +253,8 @@ def _build_pooled_long_df(
     TimeSeriesDataSet is built with group_ids=["symbol"], so a single dataset
     can span multiple tickers. Their time_idx is re-mapped onto a single shared
     calendar by align_time_index() so pooled groups line up by *date* rather
-    than by row position (PYQ-116). A source that's flaky for only some symbols
-    (see PYQ-302) would otherwise inject NaNs into the pooled frame; instead we
+    than by row position. A source that's flaky for only some symbols
+    would otherwise inject NaNs into the pooled frame; instead we
     keep only the columns common to every symbol's panel and log what got
     dropped.
     """
@@ -266,11 +266,11 @@ def _build_pooled_long_df(
         return align_time_index(frames[0])
 
     # A sector-ETF symbol has its own SEC_<symbol> column deliberately dropped to
-    # avoid self-leakage (PYQ-102). Left as-is, the column-intersection below
+    # avoid self-leakage. Left as-is, the column-intersection below
     # would then strip that (perfectly valid) feature from *every other* pooled
-    # symbol too (PYQ-111). Re-add it as neutral 0.0 for just the symbol that
+    # symbol too. Re-add it as neutral 0.0 for just the symbol that
     # leaks, so it survives the intersection for the others -- while genuinely
-    # missing columns (a source flaky for some symbols, PYQ-302) still get
+    # missing columns (a source flaky for some symbols) still get
     # dropped as intended.
     for frame, symbol in zip(frames, symbols, strict=True):
         self_col = f"SEC_{symbol}"
@@ -291,7 +291,7 @@ def _build_pooled_long_df(
 
 
 # These were duplicated here so data/cache.py could stamp a pin without importing
-# the ML stack. Two copies meant PYQ-134's "an unrelated repo's sha is recorded as
+# the ML stack. Two copies meant "an unrelated repo's sha is recorded as
 # PyQuant's provenance" had to be fixed twice; delegate instead so it cannot drift.
 _package_version = provenance.package_version
 _git_sha = provenance.git_sha
@@ -300,10 +300,10 @@ _git_sha = provenance.git_sha
 def _provenance(pin: str | None) -> dict:
     """What is needed to reproduce this run, beyond the seed and the data.
 
-    PYQ-210 recorded the seed and PYQ-205 added pinned datasets, but neither
-    captured *which code* ran -- and feature definitions do change (PYQ-121
-    redefined RSI_14). Version + sha + pin is the set that actually reproduces a
-    bundle (PYQ-225).
+    The seed and pinned datasets were already recorded, but neither
+    captured *which code* ran -- and feature definitions do change (e.g. a
+    past redefinition of RSI_14). Version + sha + pin is the set that
+    actually reproduces a bundle.
     """
     return {"pyquant_version": _package_version(), "git_sha": _git_sha(), "pin": pin}
 
@@ -320,10 +320,7 @@ def purged_training_cutoff(cutoff: int, settings: Settings) -> int:
     *Advances in Financial Machine Learning*) is to **purge** one label horizon
     either side of the split and then **embargo** a further buffer, because
     serial correlation carries information across the boundary even where no
-    literal overlap remains (PYQ-250).
-
-    This is the last known member of the leak family PYQ-101/103/115/116/123/127
-    belong to, and the one the literature considers table stakes.
+    literal overlap remains.
 
     Returns the reduced cutoff; callers keep using the original for the
     validation window, which must not move.
@@ -335,7 +332,7 @@ def purged_training_cutoff(cutoff: int, settings: Settings) -> int:
 
 
 def _selection_split(cutoff: int, settings: Settings) -> tuple[int, int, int]:
-    """Carve a purged selection window out of the training tail (PYQ-143).
+    """Carve a purged selection window out of the training tail.
 
     ``cutoff`` plays the same role it plays in `purged_training_cutoff`: the
     last index before whatever comes after selection (calibration + the test
@@ -352,8 +349,8 @@ def _selection_split(cutoff: int, settings: Settings) -> tuple[int, int, int]:
     `TuneResult`'s own docstring names for Optuna trials, just applied to
     epochs instead of trials.
 
-    This is deliberately a small, local helper rather than PYQ-269's planned
-    fuller consolidation of the geometry arithmetic `train`,
+    This is deliberately a small, local helper rather than a fuller
+    consolidation of the geometry arithmetic `train`,
     `walk_forward_backtest` and `tune` each reimplement -- it only factors out
     what this fix newly introduces, shared identically by the two callers that
     need it.
@@ -369,7 +366,7 @@ def _warn_on_stale_symbols(df: pd.DataFrame, cutoff: int) -> list[str]:
 
     align_time_index() puts every pooled symbol on one calendar, which fixes the
     late-*start* case that made a short-history symbol's validation window fall
-    inside the training slice (PYQ-116). A symbol whose data *stops* early -- a
+    inside the training slice. A symbol whose data *stops* early -- a
     delisting, or a stale feed -- still has that problem, and nothing in the
     dataset machinery notices. Name it rather than quietly reporting an
     optimistic val_loss. Returns the offending symbols.
@@ -414,7 +411,7 @@ def train(
     bundle_name = (bundle_name or "_".join(symbols)).upper()
 
     # Seed before any data loading / weight init so a run is reproducible and
-    # the recorded seed (below) actually reconstructs it (PYQ-210).
+    # the recorded seed (below) actually reconstructs it.
     seed_everything(settings.training.seed, workers=True)
 
     df = _build_pooled_long_df(symbols, settings, start, end, pin=pin)
@@ -422,7 +419,7 @@ def train(
     horizon = settings.training.max_prediction_length
     encoder_len = settings.training.max_encoder_length
     # The holdout spans validation_days, not a single horizon, so many windows are
-    # scored instead of one (PYQ-117). Never shorter than one horizon, or there
+    # scored instead of one. Never shorter than one horizon, or there
     # would be no complete validation window at all.
     validation_days = max(settings.training.validation_days, horizon)
     calibration_days = max(0, settings.training.calibration_days)
@@ -432,12 +429,12 @@ def train(
     #   [ training .. train_cutoff ][ purge+embargo ][ selection ]
     #   [ purge+embargo ][ calibration ][ validation ]
     # `cutoff` is the last index before the *held-out* region; the calibration
-    # slice (PYQ-248) sits between it and the scored validation ("test") window
+    # slice sits between it and the scored validation ("test") window
     # so the conformal offset is fitted on data that is out-of-sample for
     # training and disjoint from what it is later judged on. `selection` sits
     # earlier still, purged from both training and the calibration+validation
     # region: EarlyStopping/ModelCheckpoint select the checkpoint against it,
-    # never against the window `EvaluationMetrics` is reported from (PYQ-143).
+    # never against the window `EvaluationMetrics` is reported from.
     validation_start = max_idx - validation_days + 1
     cutoff = validation_start - calibration_days - 1
     train_cutoff, selection_start, selection_end = _selection_split(cutoff, settings)
@@ -460,12 +457,12 @@ def train(
     training = make_dataset(df, settings, training_cutoff=train_cutoff)
     # Every window whose decoder starts after the cutoff, rather than predict=True's
     # single last window -- this is what gives the metrics and early stopping a
-    # usable sample size (PYQ-117).
+    # usable sample size.
     validation = TimeSeriesDataSet.from_dataset(
         training, df, min_prediction_idx=validation_start, stop_randomization=True
     )
     # Bounded above at selection_end so no selection window can reach into the
-    # purge gap or the calibration/test region beyond it (PYQ-143).
+    # purge gap or the calibration/test region beyond it.
     selection_df = df[df["time_idx"] <= selection_end + horizon - 1]
     selection = TimeSeriesDataSet.from_dataset(
         training, selection_df, min_prediction_idx=selection_start, stop_randomization=True
@@ -508,7 +505,7 @@ def train(
     )
     # val_dataloaders drives EarlyStopping/ModelCheckpoint -- selection_loader,
     # never val_loader, so checkpoint choice is not a selection event scored
-    # against the same window the reported metrics come from (PYQ-143).
+    # against the same window the reported metrics come from.
     trainer.fit(model, train_dataloaders=train_loader, val_dataloaders=selection_loader)
 
     # ModelCheckpoint may version the filename; load the actual best path.
@@ -526,14 +523,14 @@ def train(
     # loaded by forecast/explain), not the live post-fit model -- EarlyStopping
     # stops training several epochs past the best one without rewinding the live
     # weights, so reporting on `model` measures a worse, already-discarded
-    # checkpoint than the one that gets deployed (PYQ-109).
+    # checkpoint than the one that gets deployed.
     best_model = _load_best_checkpoint(bundle_dir / "model.ckpt", model)
     target = target_column(settings)
 
     # Fit the conformal offset on the calibration slice -- disjoint from both the
     # training data and the validation window the metrics come from, so the
     # widening/narrowing it implies is not read off the same points it is later
-    # judged on (PYQ-248).
+    # judged on.
     conformal = None
     if calibration_days > 0:
         calibration = TimeSeriesDataSet.from_dataset(
@@ -571,7 +568,7 @@ def train(
         "max_prediction_length": horizon,
         # The feature schema is a function of the data toggles, and nothing else
         # can recover them once the run is over -- so the bundle records the
-        # resolved config it was actually trained with (PYQ-119). Secrets are not
+        # resolved config it was actually trained with. Secrets are not
         # included: DataConfig/TrainingConfig/TFTConfig hold no keys.
         "config": {
             "data": settings.data.model_dump(mode="json"),
@@ -579,21 +576,21 @@ def train(
             "tft": settings.tft.model_dump(mode="json"),
         },
         "provenance": _provenance(pin),
-        # vars() doesn't recurse into the nested PerHorizonMetrics dataclasses
-        # (PYQ-267); flatten those to plain dicts so json.dumps below doesn't
+        # vars() doesn't recurse into the nested PerHorizonMetrics dataclasses;
+        # flatten those to plain dicts so json.dumps below doesn't
         # choke, consistent with vars() itself already omitting computed
         # properties like skill_vs_baseline (derivable from model_mae/baseline_mae).
         "evaluation": {
             **vars(evaluation),
             "per_horizon": [vars(step) for step in evaluation.per_horizon],
         },
-        # Explicitly null, not omitted (PYQ-270): this evaluation is one
+        # Explicitly null, not omitted: this evaluation is one
         # held-out validation split, not a multi-window walk-forward backtest,
         # so there is no per-window series to bootstrap a skill interval from.
         # `pyquant backtest --format json`'s `skill_ci` carries a real one.
         "skill_ci": None,
         # Persisted so `forecast` applies the same band correction the metrics
-        # above were computed under, without refitting it (PYQ-248).
+        # above were computed under, without refitting it.
         "conformal": conformal.to_dict() if conformal else None,
     }
     (bundle_dir / "meta.json").write_text(json.dumps(meta, indent=2))
@@ -620,7 +617,7 @@ def _window_validation_dataset(
     ``predict=True`` anchors the decoder to the last ``horizon`` timesteps of
     whatever frame it is handed -- so passing the *full* df made every rolling
     origin evaluate the identical final window, and a 5-window backtest was five
-    differently-trained models scored on the same five days (PYQ-127). Truncating
+    differently-trained models scored on the same five days. Truncating
     the frame at ``cutoff + horizon`` puts the decoder on that origin's own
     out-of-sample window instead.
     """
@@ -637,13 +634,13 @@ def _window_signal(
 ) -> tuple[str, float]:
     """The (signal, realized_return_pct) scan() would have shown for one window.
 
-    Derived from that walk-forward window's raw prediction/actual arrays
-    (PYQ-255). walk_forward_backtest is single-symbol, so each window's arrays
+    Derived from that walk-forward window's raw prediction/actual arrays.
+    walk_forward_backtest is single-symbol, so each window's arrays
     hold exactly one sample.
 
-    True only when ``TrainingConfig.calibration_days == 0`` (PYQ-149):
+    True only when ``TrainingConfig.calibration_days == 0``:
     ``predictions`` here is never conformal-offset the way `predict_quantiles`
-    offsets a deployed bundle's band (PYQ-248) -- there is no calibration fit
+    offsets a deployed bundle's band -- there is no calibration fit
     anywhere in `walk_forward_backtest`. With calibration on, this reads a
     systematically different (uncalibrated) band than a real `scan()` call
     against an equivalent bundle would show; see `BacktestResult
@@ -660,7 +657,7 @@ def _window_signal(
 
     if target == "LogReturn":
         # actual is a single realized path -- plain compounding is exact for it.
-        # pred is a (horizon, n_quantiles) band -- needs the PYQ-142 reconstruction.
+        # pred is a (horizon, n_quantiles) band -- needs reconstruction.
         band = log_return_quantiles_to_price_band(pred, last_obs, quantiles)
         median_path, lower_path, upper_path = band[:, median_idx], band[:, 0], band[:, -1]
         actual_path = log_returns_to_prices(actual, last_obs)
@@ -691,18 +688,18 @@ def walk_forward_backtest(
     """Train/evaluate across many rolling origins (walk-forward validation).
 
     Unlike train(), each window's model is discarded after evaluation -- this
-    measures how stable the metrics are across time (see PYQ-303), it does not
+    measures how stable the metrics are across time, it does not
     produce a deployable bundle. ``compute_signals`` additionally records, per
     window, the BUY/SELL/HOLD signal scan() would have shown and the realized
-    return -- one extra forward pass per window, so it defaults off (PYQ-255).
-    See ``BacktestResult.signals_calibrated`` (PYQ-149): this never applies a
+    return -- one extra forward pass per window, so it defaults off.
+    See ``BacktestResult.signals_calibrated``: this never applies a
     conformal offset, so with ``calibration_days > 0`` the signals measured
     here diverge from what a calibrated bundle's ``scan()`` would show.
     """
     if compute_signals and settings.training.calibration_days > 0:
         logger.warning(
             "walk_forward_backtest(compute_signals=True) with calibration_days=%d: "
-            "signals are computed from an uncalibrated band (PYQ-149) -- this measures "
+            "signals are computed from an uncalibrated band -- this measures "
             "a systematically different case than scan() would show for a bundle "
             "trained with calibration on. See BacktestResult.signals_calibrated.",
             settings.training.calibration_days,
@@ -721,7 +718,7 @@ def walk_forward_backtest(
         # multiplicatively -- correct only when consecutive windows don't share
         # calendar days. step < horizon means they do, so the resulting
         # strategy_pnl_pct/buy_and_hold_pnl_pct double-counts the overlapping days
-        # and doesn't correspond to any real trading history (bugs.md#pyq-328).
+        # and doesn't correspond to any real trading history.
         # Currently unreachable from the CLI (no --step flag), but reachable from
         # this function's own Python API -- fail loudly rather than let a future
         # caller silently get a wrong number.
@@ -736,8 +733,8 @@ def walk_forward_backtest(
     earliest_cutoff = latest_cutoff - (n_windows - 1) * step
     # Purge + embargo eat into the *earliest* origin's training slice, so the
     # history check has to account for them or the first window fails mid-run
-    # rather than up front (PYQ-250). Each origin also carves a selection
-    # window (PYQ-143) out of its own training tail, purged on both sides --
+    # rather than up front. Each origin also carves a selection
+    # window out of its own training tail, purged on both sides --
     # account for that too.
     earliest_train_cutoff, _, earliest_selection_end = _selection_split(earliest_cutoff, settings)
     if earliest_train_cutoff <= encoder_len:
@@ -759,7 +756,7 @@ def walk_forward_backtest(
     signals: list[str] = []
     signal_returns_pct: list[float] = []
     for cutoff in cutoffs:
-        # This origin's own selection window (PYQ-143): carved from its
+        # This origin's own selection window: carved from its
         # training tail, purged from both training and the single test
         # window below, the same [train][purge][selection][purge][test]
         # shape train() uses.
@@ -783,7 +780,7 @@ def walk_forward_backtest(
         model = build_model(training, settings)
         # Checkpoint into a throwaway dir: the backtest discards each window's
         # model, but it must still evaluate that window's *best* epoch rather
-        # than its final (post-EarlyStopping) one, same as train() (PYQ-109).
+        # than its final (post-EarlyStopping) one, same as train().
         with tempfile.TemporaryDirectory() as tmp_ckpt_dir:
             ckpt_cb = ModelCheckpoint(
                 dirpath=tmp_ckpt_dir, filename="best", monitor="val_loss", save_top_k=1, mode="min"
@@ -807,8 +804,7 @@ def walk_forward_backtest(
             )
             # val_dataloaders drives EarlyStopping/ModelCheckpoint --
             # selection_loader, never val_loader, so checkpoint choice is not
-            # a selection event scored against this origin's reported window
-            # (PYQ-143).
+            # a selection event scored against this origin's reported window.
             trainer.fit(model, train_dataloaders=train_loader, val_dataloaders=selection_loader)
             per_window.append(
                 _evaluate_best_checkpoint(
@@ -862,11 +858,11 @@ def walk_forward_backtest_multi_seed(
     progress: bool = False,
     compute_signals: bool = False,
 ) -> SeedSweepResult:
-    """Repeat `walk_forward_backtest` once per seed (PYQ-265).
+    """Repeat `walk_forward_backtest` once per seed.
 
     ``seeds`` defaults to ``settings.training.seeds`` (itself defaulting to a
     single-element list, so nothing changes unless a caller opts in -- the
-    same shape PYQ-248 shipped conformal calibration defaulted off). Every
+    same shape that shipped conformal calibration defaulted off). Every
     other argument means exactly what it means on `walk_forward_backtest`,
     applied identically across seeds.
 
@@ -877,12 +873,12 @@ def walk_forward_backtest_multi_seed(
     as-is rather than threading a pre-built panel through
     `walk_forward_backtest`'s signature: that is a real inefficiency, but
     fixing it means changing a function three other callers already share,
-    for a cost that is a caching problem (`DataConfig.cache_enabled`,
-    PYQ-205) rather than a correctness one.
+    for a cost that is a caching problem (`DataConfig.cache_enabled`)
+    rather than a correctness one.
 
     Cost is the obvious objection and should be stated rather than hidden:
     this multiplies training time by ``len(seeds)``. That is the correct
-    price for the claim investigations.md#pyq-321 needs answered.
+    price for answering how much of a reported number is seed variance.
     """
     chosen_seeds = list(seeds) if seeds is not None else list(settings.training.seeds)
     per_seed: list[BacktestResult] = []
@@ -914,9 +910,9 @@ def tune(
     max_epochs: int = 5,
     progress: bool = False,
 ) -> TuneResult:
-    """Optuna hyperparameter search over the coupled TFT/training knobs (PYQ-253).
+    """Optuna hyperparameter search over the coupled TFT/training knobs.
 
-    Absorbs PYQ-211's narrower scope (learning-rate-only tuning via
+    Supersedes a narrower scope (learning-rate-only tuning via
     ``Tuner.lr_find``): learning rate is one of at least six coupled knobs
     (``hidden_size``, ``attention_head_size``, ``dropout``,
     ``hidden_continuous_size``, ``learning_rate``, ``gradient_clip_val``), and
@@ -1046,7 +1042,7 @@ def tune(
 
 
 def _write_tuned_config(bundle_name: str, tuned: Settings, best_params: dict) -> Path:
-    """Write the winning configuration as a YAML file in configs/ (PYQ-209's format)."""
+    """Write the winning configuration as a YAML file in configs/."""
     import yaml
 
     from pyquant.config import project_root
@@ -1067,7 +1063,7 @@ def _write_tuned_config(bundle_name: str, tuned: Settings, best_params: dict) ->
         },
     }
     header = (
-        f"# PyQuant experiment config -- Optuna search winner for {bundle_name} (PYQ-253).\n"
+        f"# PyQuant experiment config -- Optuna search winner for {bundle_name}.\n"
         f"# Trial params: {best_params}\n"
         "# The in-search validation loss that selected this configuration is optimistically\n"
         "# biased (every trial is a selection event) -- see the bundle's meta.json for its\n"
@@ -1085,8 +1081,8 @@ def _load_best_checkpoint(
     EarlyStopping does not rewind the live model's weights to the best epoch --
     ModelCheckpoint does, and it must be reloaded explicitly (as tft.load() does
     for forecast/explain). Reload the saved best checkpoint so reported metrics
-    reflect the model that actually gets deployed, not the worse final one
-    (PYQ-109). Falls back to the live model only if no checkpoint was written.
+    reflect the model that actually gets deployed, not the worse final one.
+    Falls back to the live model only if no checkpoint was written.
     """
     best_model_path = Path(best_model_path) if best_model_path else None
     if best_model_path and best_model_path.exists():
@@ -1105,7 +1101,7 @@ def _evaluate_best_checkpoint(
     target: str = "Close",
     conformal: ConformalOffset | None = None,
 ) -> EvaluationMetrics:
-    """Evaluate the best-epoch checkpoint (PYQ-109), applying any conformal offset."""
+    """Evaluate the best-epoch checkpoint, applying any conformal offset."""
     model = _load_best_checkpoint(best_model_path, live_model)
     return _evaluate_validation(model, val_loader, quantiles, target, conformal=conformal)
 
@@ -1113,8 +1109,8 @@ def _evaluate_best_checkpoint(
 def _raw_validation_arrays(model: TemporalFusionTransformer, loader):
     """(predictions, actuals, last_observed) for a loader, all in target units.
 
-    PYQ-313 verified against pytorch-forecasting 1.7.0 that these three come back
-    in the target's own space rather than the normalizer's; PYQ-240's test pins
+    Verified against pytorch-forecasting 1.7.0 that these three come back
+    in the target's own space rather than the normalizer's; a test pins
     it. Extracted so the calibration slice and the validation window are read
     exactly the same way.
     """
@@ -1130,7 +1126,7 @@ def _raw_validation_arrays(model: TemporalFusionTransformer, loader):
         result.y[0].cpu().numpy(),
         result.x["encoder_target"][:, -1].cpu().numpy(),
         # The full encoder window, not just its last value -- what
-        # analysis.baselines' comparators beyond persistence need (PYQ-275).
+        # analysis.baselines' comparators beyond persistence need.
         # Already computed as part of the same forward pass, so this is free.
         result.x["encoder_target"].cpu().numpy(),
     )
@@ -1143,11 +1139,11 @@ def _evaluate_validation(
     target: str = "Close",
     conformal: ConformalOffset | None = None,
 ) -> EvaluationMetrics:
-    """Score the held-out validation window vs. baselines beyond persistence (PYQ-275)."""
+    """Score the held-out validation window vs. baselines beyond persistence."""
     predictions, actuals, last_observed, history = _raw_validation_arrays(model, val_loader)
     # Score the band the user will actually be shown. Reporting coverage for an
     # uncalibrated band while `forecast` prints a calibrated one would make the
-    # published number describe something nobody sees (PYQ-248).
+    # published number describe something nobody sees.
     predictions = apply_conformal_offset(predictions, conformal)
     return evaluate_predictions(
         predictions,
@@ -1166,7 +1162,7 @@ def _check_feature_schema(bundle: ModelBundle, df: pd.DataFrame) -> None:
     on which optional sources succeeded on that particular call. Extra columns are
     harmless (from_parameters ignores them), but a *missing* one used to surface as
     a bare ``KeyError`` from deep inside pytorch-forecasting, with no hint that a
-    data source had gone away (PYQ-118).
+    data source had gone away.
     """
     expected = list(bundle.meta.get("features") or [])
     if not expected:
@@ -1190,7 +1186,7 @@ def _prediction_dataset(bundle: ModelBundle, df) -> TimeSeriesDataSet:
 
     The frame is extended with the horizon's future rows first, so ``predict=True``
     decodes genuinely future timesteps instead of re-predicting the last observed
-    window (PYQ-115). This also leaves the encoder sitting on the most recent real
+    window. This also leaves the encoder sitting on the most recent real
     observations, which is what makes interpret()'s attention line up with the
     last panel dates.
     """
@@ -1211,7 +1207,7 @@ def _prediction_dataset(bundle: ModelBundle, df) -> TimeSeriesDataSet:
 
 
 def bundle_conformal_offset(bundle: ModelBundle) -> ConformalOffset | None:
-    """The conformal band correction recorded at train time, if any (PYQ-248)."""
+    """The conformal band correction recorded at train time, if any."""
     recorded = bundle.meta.get("conformal")
     return ConformalOffset.from_dict(recorded) if recorded else None
 
@@ -1221,7 +1217,7 @@ def predict_quantiles(bundle: ModelBundle, df):
 
     The band carries whatever conformal correction the bundle was calibrated
     with, so what a user is shown is the same band the bundle's reported
-    coverage describes (PYQ-248).
+    coverage describes.
     """
     ds = _prediction_dataset(bundle, df)
     dl = ds.to_dataloader(train=False, batch_size=1, num_workers=0)
@@ -1259,7 +1255,7 @@ def permutation_importance(
 
     A check on interpret()'s TFT variable-selection weights, which are a property of
     the model's internals and only as trustworthy as the literature on attention-based
-    explanations allows (investigations.md#pyq-314). This assumes nothing about the
+    explanations allows. This assumes nothing about the
     model except that it can predict() -- so agreement between the two methods is real
     evidence the weights mean something, and disagreement is worth knowing before
     either is trusted.
@@ -1304,11 +1300,10 @@ def permutation_importance(
     feature_names = [c for c in (bundle.meta.get("features") or []) if c in df.columns]
     # One more _mae() pass per feature, each costing about as long as the baseline
     # pass just measured -- macro + sectors + sentiment + technicals + options can
-    # total 20-30+ columns, and this had no feedback at all before the loop started
-    # (bugs.md#pyq-329). Logging the estimate is cheap; a max_features/subsampling
-    # knob is not added here since nothing calls this function outside a test yet
-    # (see PYQ-329's resolution note) -- add one against a real caller's actual
-    # constraint, not a guessed one.
+    # total 20-30+ columns, and this had no feedback at all before the loop started.
+    # Logging the estimate is cheap; a max_features/subsampling
+    # knob is not added here since nothing calls this function outside a test yet --
+    # add one against a real caller's actual constraint, not a guessed one.
     logger.info(
         "permutation_importance: %d features, ~%.1fs/pass (baseline) -> ~%.0fs estimated total",
         len(feature_names),
@@ -1333,9 +1328,9 @@ def settings_for_bundle(bundle: ModelBundle, settings: Settings) -> Settings:
 
     A bundle's feature schema is decided by which sources were enabled at train
     time. Rebuilding the prediction panel from whatever the current defaults happen
-    to be is precisely how the PYQ-118 mismatch gets triggered: train with
+    to be is precisely how a feature-schema mismatch gets triggered: train with
     ``--no-sectors`` and forecast without it, and the schemas differ by
-    construction rather than by bad luck (PYQ-119).
+    construction rather than by bad luck.
 
     Bundles trained before this was recorded simply keep the caller's settings.
     """
@@ -1360,8 +1355,8 @@ def load(symbol: str, settings: Settings) -> ModelBundle:
     model = TemporalFusionTransformer.load_from_checkpoint(str(ckpt), map_location="cpu")
     # weights_only=False is required: get_parameters() serializes
     # pytorch-forecasting normalizers/encoders that are not on PyTorch's
-    # safe-unpickling allowlist, so weights_only=True raises UnpicklingError
-    # (verified: PYQ-306). This deserialization can execute arbitrary code, so
+    # safe-unpickling allowlist, so weights_only=True raises UnpicklingError.
+    # This deserialization can execute arbitrary code, so
     # only ever load bundles from your own trusted training runs -- the same
     # trust boundary relied on by the pickle panel cache in pyquant.data.cache.
     dataset_params = torch.load(bundle_dir / "dataset_params.pt", weights_only=False)
@@ -1370,7 +1365,7 @@ def load(symbol: str, settings: Settings) -> ModelBundle:
 
 
 def load_meta(symbol: str, settings: Settings) -> dict:
-    """Read a bundle's ``meta.json`` without loading the model/dataset (PYQ-283).
+    """Read a bundle's ``meta.json`` without loading the model/dataset.
 
     Same not-trained convention as ``load()`` (``FileNotFoundError``, checked
     against ``meta.json`` rather than ``model.ckpt`` since that's the only file
@@ -1389,7 +1384,7 @@ def load_meta(symbol: str, settings: Settings) -> dict:
 
 
 def list_bundles(settings: Settings) -> list[dict]:
-    """Every trained bundle's ``meta.json`` under ``checkpoint_dir`` (PYQ-283).
+    """Every trained bundle's ``meta.json`` under ``checkpoint_dir``.
 
     Sorted by ``trained_at`` descending (most recently trained first) so a
     caller listing "what's trained" sees the freshest bundle first without

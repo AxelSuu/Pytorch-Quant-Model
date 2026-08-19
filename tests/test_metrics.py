@@ -49,10 +49,10 @@ def test_calibration_coverage_half_outside_band():
 
 
 def test_calibration_coverage_band_is_closed_at_both_ends():
-    """PYQ-245's mutation survey: neither existing coverage test has an actual
-    landing exactly on a bound, so `>=`/`<=` surviving as `>`/`<` went unnoticed.
-    The docstring's own `[lower, upper]` notation means closed -- an actual
-    exactly at either edge counts as inside the band, not outside it."""
+    """Neither of the other coverage tests has an actual landing exactly on a
+    bound, so `>=`/`<=` surviving as `>`/`<` would go unnoticed. The docstring's
+    own `[lower, upper]` notation means closed -- an actual exactly at either
+    edge counts as inside the band, not outside it."""
     actuals = np.array([[95.0, 105.0]])
     lower = np.array([[95.0, 95.0]])
     upper = np.array([[105.0, 105.0]])
@@ -113,7 +113,7 @@ def test_aggregated_walk_forward_windows_are_a_different_estimator_than_train_va
     `train()`'s ~12-effective-window figure comes from one fitted model scored
     on 56 overlapping decode origins in a single validation holdout. Each
     `walk_forward_backtest` window is instead exactly one sample (n_samples=1)
-    from one independently retrained model (PYQ-127), so aggregating windows
+    from one independently retrained model, so aggregating windows
     sums n_samples directly rather than reproducing that ~12. This pins the
     two numbers methodology.md cites so a future change to either estimator
     can't silently invalidate the documented claim without a test noticing.
@@ -122,7 +122,7 @@ def test_aggregated_walk_forward_windows_are_a_different_estimator_than_train_va
 
     def one_window() -> metrics.EvaluationMetrics:
         # walk_forward_backtest's per-window result: exactly one sample,
-        # `horizon` points (PYQ-127's docstring on _window_signal).
+        # `horizon` points.
         return metrics.EvaluationMetrics(
             model_mae=1.0,
             baseline_mae=1.0,
@@ -166,7 +166,7 @@ def test_moving_block_bootstrap_interval_uses_contiguous_blocks_deterministicall
         metrics.moving_block_bootstrap_interval(values, block_size=0)
 
 
-# --- PYQ-275: baselines beyond persistence ------------------------------------
+# --- baselines beyond persistence ------------------------------------
 
 
 def _quantile_band(median: np.ndarray) -> np.ndarray:
@@ -284,7 +284,7 @@ def test_aggregate_metrics_averages_across_windows():
     assert abs(agg.calibration_coverage - 0.8) < 1e-9
 
 
-# --- PYQ-266: paired comparison of two backtests -----------------------------
+# --- paired comparison of two backtests -----------------------------
 
 
 def _windows(model_maes, baseline_maes, origins):
@@ -341,9 +341,9 @@ def test_compare_backtests_raises_on_misaligned_origins():
 
 
 def test_compare_backtests_raises_without_recorded_origins():
-    """A `BacktestResult` built before PYQ-266 (or by hand) has no `origins` --
-    refuse to treat the comparison as paired when alignment can't be verified,
-    rather than silently trusting the caller."""
+    """A `BacktestResult` with no recorded `origins` (built by hand, or by
+    older code) -- refuse to treat the comparison as paired when alignment
+    can't be verified, rather than silently trusting the caller."""
     a = _windows([1.0], [2.0], origins=[])
     b = _windows([1.0], [2.0], origins=[])
     with pytest.raises(ValueError, match="origins"):
@@ -351,8 +351,8 @@ def test_compare_backtests_raises_without_recorded_origins():
 
 
 def test_compare_backtests_raises_when_only_one_side_has_recorded_origins():
-    """PYQ-245's mutation survey: the existing 'without recorded origins' test
-    leaves both sides empty, which can't distinguish `or` from `and` in
+    """The 'without recorded origins' test above leaves both sides empty,
+    which can't distinguish `or` from `and` in
     `if not a.origins or not b.origins`. Exactly one side empty is the case
     that actually tells them apart -- with `and`, execution falls through to
     the misaligned-origins check below and still raises, but with the wrong,
@@ -377,11 +377,11 @@ def test_compare_backtests_excludes_zero_is_false_when_the_interval_straddles_it
     assert result.excludes_zero is False
 
 
-# --- PYQ-141: pooled headline skill vs. the per-window skill column ----------
+# --- pooled headline skill vs. the per-window skill column ----------
 
 
 def test_aggregate_metrics_pooled_skill_is_not_the_mean_of_per_window_skills():
-    """The bug PYQ-141 documents: `aggregate_metrics().skill_vs_baseline` is a
+    """`aggregate_metrics().skill_vs_baseline` is a
     ratio of pooled means, `_per_window_table`'s column is a mean of per-window
     ratios once read down, and the two can disagree without limit. Construct
     windows with unequal baseline MAEs (equal point-weight, so the divergence
@@ -416,7 +416,7 @@ def test_aggregate_metrics_pooled_skill_is_not_the_mean_of_per_window_skills():
     assert ratio_of_means != pytest.approx(mean_of_ratios)
 
 
-# --- PYQ-270: confidence interval on skill, and the block-size fix -----------
+# --- confidence interval on skill, and the block-size fix -----------
 
 
 def test_skill_confidence_interval_is_none_with_fewer_than_two_windows():
@@ -438,7 +438,7 @@ def test_directional_accuracy_confidence_interval_is_none_with_fewer_than_two_wi
 
 
 def test_skill_confidence_interval_has_nonzero_width_at_the_default_window_count():
-    """Regression for PYQ-270: the interval used to be bootstrapped with
+    """The interval used to be bootstrapped with
     ``block_size = max(1, horizon)``, a point-level overlap correction applied
     to a series whose elements are already whole windows. At the project's own
     default (5 walk-forward windows, 5-day horizon) that made
@@ -477,7 +477,7 @@ def test_directional_accuracy_confidence_interval_has_nonzero_width_at_the_defau
     assert hi > lo
 
 
-# --- PYQ-267: per-horizon-step breakdown --------------------------------------
+# --- per-horizon-step breakdown --------------------------------------
 
 
 def test_evaluate_predictions_recovers_a_skill_profile_that_varies_by_horizon_step():
@@ -591,7 +591,7 @@ def test_aggregate_metrics_pools_per_horizon_position_wise_weighted_by_n_samples
 
 
 def test_aggregate_metrics_per_horizon_is_empty_when_no_window_has_it():
-    """Windows built without PYQ-267's breakdown (e.g. hand-constructed
+    """Windows built without a per-horizon breakdown (e.g. hand-constructed
     EvaluationMetrics in older tests/scripts) must not crash aggregation."""
     a = metrics.EvaluationMetrics(
         model_mae=1.0, baseline_mae=2.0, directional_accuracy=0.5, calibration_coverage=0.7
@@ -609,7 +609,7 @@ def test_evaluate_predictions_requires_0_5_quantile():
 
 
 def test_warn_on_quantile_crossing_flags_crossed_band(caplog):
-    """A higher quantile below a lower one must be surfaced, not silently scored (PYQ-216)."""
+    """A higher quantile below a lower one must be surfaced, not silently scored."""
     # For one point the "p90" (last) is below the "p10" (first): a crossed band.
     predictions = np.array([[[106.0, 100.0, 95.0]]])
     with caplog.at_level("WARNING"):
@@ -635,7 +635,7 @@ def test_evaluate_predictions_warns_on_crossing(caplog):
     assert any("crossing" in m.lower() for m in caplog.messages)
 
 
-# --- PYQ-117: metrics must carry their own sample size -----------------------
+# --- metrics must carry their own sample size -----------------------
 
 
 def test_evaluate_predictions_records_sample_size():
@@ -665,13 +665,13 @@ def test_aggregate_metrics_sums_sample_counts_rather_than_averaging_them():
     assert agg.directional_accuracy == 0.5
 
 
-# --- PYQ-136: the aggregate rate must be pooled over the summed denominator ---
+# --- the aggregate rate must be pooled over the summed denominator ---
 
 
 def test_aggregate_metrics_weights_rates_by_each_window_point_count():
     """A rate reported over 30 pooled points must be the rate *of* those 30 points.
 
-    n_points sums (PYQ-117), so an unweighted mean of the rates reports a
+    n_points sums, so an unweighted mean of the rates reports a
     numerator and a denominator computed different ways.
     """
     big = metrics.EvaluationMetrics(
@@ -713,14 +713,14 @@ def test_aggregate_metrics_falls_back_to_unweighted_mean_without_point_counts():
 
 
 def test_aggregate_metrics_raises_a_clear_error_on_an_empty_list():
-    """PYQ-156: np.average([], weights=[]) used to raise a bare ZeroDivisionError,
+    """np.average([], weights=[]) used to raise a bare ZeroDivisionError,
     reachable via `pyquant backtest SYMBOL --windows 0` and not in cli/app.py's
     EXPECTED_FAILURES -- so it surfaced as a raw traceback, not a clean message."""
     with pytest.raises(ValueError):
         metrics.aggregate_metrics([])
 
 
-# --- PYQ-252: CRPS, Winkler and PIT -------------------------------------------
+# --- CRPS, Winkler and PIT -------------------------------------------
 
 
 def test_crps_and_winkler_match_hand_calculation():
@@ -746,7 +746,7 @@ def test_crps_and_winkler_match_hand_calculation():
 
 def test_winkler_penalises_a_miss_far_more_than_the_width_it_saves():
     """The whole point of the interval score: a band cannot buy a good score by
-    being narrow if it then misses, nor by being enormous (PYQ-252)."""
+    being narrow if it then misses, nor by being enormous."""
     tight_and_wrong = metrics.winkler_score(
         np.array([[10.0]]), np.array([[0.0]]), np.array([[1.0]]), alpha=0.2
     )
@@ -760,7 +760,7 @@ def test_winkler_penalises_a_miss_far_more_than_the_width_it_saves():
 
 
 def test_winkler_scores_an_overwide_band_worse_than_a_calibrated_one():
-    """PYQ-117's 99.3%-on-a-nominal-80% band looks perfect by coverage and is
+    """A 99.3%-on-a-nominal-80% band looks perfect by coverage and is
     nearly uninformative. Winkler must say so; coverage alone cannot."""
     actuals = np.array([[10.0], [11.0], [9.0]])
     calibrated_lo, calibrated_hi = np.full((3, 1), 8.0), np.full((3, 1), 12.0)
@@ -796,8 +796,8 @@ def test_pit_is_uniform_for_a_calibrated_forecaster_and_clustered_for_an_overwid
 
 
 def test_pit_values_clamp_out_of_band_actuals_to_the_outer_quantile_exactly():
-    """PYQ-153: an actual outside the predicted band saturates at exactly
-    0.1/0.9 rather than extending into the tails, a real limitation now
+    """An actual outside the predicted band saturates at exactly
+    0.1/0.9 rather than extending into the tails, a real limitation
     documented on `pit_values()` -- verified here so that claim can't
     silently drift from the implementation."""
     quantiles = [0.1, 0.5, 0.9]
@@ -811,7 +811,7 @@ def test_pit_values_clamp_out_of_band_actuals_to_the_outer_quantile_exactly():
 
 
 def test_crps_and_winkler_survive_weighted_aggregation_across_windows():
-    """Both must flow through aggregate_metrics weighted by n_points (PYQ-136),
+    """Both must flow through aggregate_metrics weighted by n_points,
     and PIT values concatenate rather than average -- a pooled histogram is the
     point of collecting them."""
     quantiles = [0.1, 0.5, 0.9]

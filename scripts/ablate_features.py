@@ -1,12 +1,12 @@
-"""Which of the 25+ features earn their place? (PYQ-316)
+"""Which of the 25+ features earn their place?
 
 One-off investigation script: walk-forward backtests one symbol across cumulative
 feature groups (price-only / +technicals / +macro / +sectors / +sentiment), plus a
 correlation matrix over the technical indicators to name the exactly-redundant columns.
-Folds in PYQ-140 (Finnhub coverage): the sentiment arm's skill delta is the evidence
-that ticket's default-config decision needs.
+The sentiment arm's skill delta is the evidence needed for the default-config
+decision on Finnhub coverage.
 
-Not rewritten over pyquant/experiments/sweep.py (PYQ-268), by deliberate choice: the
+Not rewritten over pyquant/experiments/sweep.py, by deliberate choice: the
 correlation-matrix analysis below has no sweep-harness equivalent (it isn't a backtest at
 all), and single-symbol cumulative-group ablation is this script's whole design, not a
 special case of the harness's symbol x arm matrix. For a *multi-symbol* repeat of the

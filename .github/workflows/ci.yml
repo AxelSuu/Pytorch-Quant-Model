@@ -2,33 +2,20 @@ name: CI
 
 on:
   # No `push: branches: [main]` trigger: main's branch protection requires a PR
-  # (required_approving_review_count: 0, so no human approval blocks it, but the
-  # PR path is mandatory) and requires this same matrix to pass on the PR's head
-  # commit before merge -- so by the time a commit lands on main it has already
-  # been tested. A second push-triggered run over the resulting merge commit
-  # would just re-verify the same tree.
+  # and requires this same job to pass on the PR's head commit before merge --
+  # so by the time a commit lands on main it has already been tested. A second
+  # push-triggered run over the resulting merge commit would just re-verify the
+  # same tree.
   pull_request:
 
 jobs:
   test:
     runs-on: ubuntu-latest
 
-    strategy:
-      # Report every interpreter's result rather than cancelling the matrix on the
-      # first red cell -- "3.10 and 3.11 are completely unverified" (PYQ-229) is
-      # only fixed if a 3.10 failure is still visible when 3.12 also fails.
-      fail-fast: false
-      matrix:
-        # Mirrors `requires-python = ">=3.10,<3.13"`. Keep the two in step: the
-        # gap between what the package claims to support and what CI proves is
-        # exactly what PYQ-229 was filed about.
-        python-version: ["3.10", "3.11", "3.12"]
-
     env:
-      # Pin every uv invocation in this job to the matrix interpreter and to the
-      # locked resolution, so a later `uv run` cannot silently re-resolve to a
-      # different dependency set mid-job (PYQ-229).
-      UV_PYTHON: ${{ matrix.python-version }}
+      # Pin every uv invocation to the locked resolution, so a later `uv run`
+      # cannot silently re-resolve to a different dependency set mid-job.
+      UV_PYTHON: "3.12"
       UV_FROZEN: "1"
 
     steps:
@@ -39,14 +26,12 @@ jobs:
         with:
           enable-cache: true
 
-      - name: Set up Python ${{ matrix.python-version }}
-        run: uv python install ${{ matrix.python-version }}
+      - name: Set up Python
+        run: uv python install 3.12
 
       - name: Check lockfile is in sync with pyproject.toml
-        # Runs before install so a desynced lockfile is reported as itself rather
-        # than as a confusing resolution error later (PYQ-229). This is the step
-        # that makes the frozen install below meaningful: without it, an edit to
-        # pyproject.toml that never made it into uv.lock passes CI silently.
+        # Runs before install so a desynced lockfile is reported as itself
+        # rather than as a confusing resolution error later.
         run: uv lock --check
 
       - name: Install dependencies
@@ -56,44 +41,16 @@ jobs:
         run: uv run ruff check .
 
       - name: Format
-        # A gate since PYQ-278 landed the one-off `ruff format .` pass PYQ-229's
-        # non-blocking step was deliberately waiting for (drift had grown from
-        # 20-22 files to 39 in the meantime -- the number it was reporting, not
-        # holding a line on).
         run: uv run ruff format --check .
 
-      - name: Docs build (warnings are errors)
-        # A docs site that is not built in CI rots within two refactors, so a
-        # broken :func: cross-reference, a renamed module or an autodoc import
-        # failure fails the PR that caused it rather than surfacing three months
-        # later (PYQ-233).
-        #
-        # Only on 3.12: the docs group resolves the same way on every matrix leg,
-        # so building it three times costs ~2 minutes to re-prove one fact.
-        #
-        # --extra api alongside --group docs: pyquant/api/{app,deps,routes/*}.py
-        # import fastapi at module level, autodoc imports every module it
-        # documents, and this step runs under -W -- omitting the extra fails
-        # the build on a missing dependency, not a real docs defect (PYQ-264).
-        #
-        # --isolated: without it, this installs fastapi/starlette (but not an
-        # HTTP test client) into the job's *shared* .venv, which the Test step
-        # below then reuses -- silently changing "api extra not installed, skip
-        # test_api.py" into "fastapi importable but broken", the exact
-        # contamination that turned a clean skip into a collection error.
-        if: matrix.python-version == '3.12'
-        run: uv run --isolated --group docs --extra api sphinx-build -W --keep-going -b html docs docs/_build/html
-
       - name: Test
-        # Coverage is printed, never gated (PYQ-230). `--cov` with no value reads
-        # `source` from [tool.coverage.run]; term-missing is what turns the report
-        # from a single number into the per-module, per-line answer to "which paths
-        # are uncovered" -- the question bugs.md#pyq-120 showed actually matters.
+        # Coverage is printed, never gated. `--cov` with no value reads `source`
+        # from [tool.coverage.run]; term-missing turns the report from a single
+        # number into the per-module, per-line answer to "which paths are
+        # uncovered".
         run: uv run pytest -q --cov --cov-report=term-missing
 
       - name: Doctests
-        # `analysis/` is torch/Lightning-free (the layering rule this file's own
-        # matrix comment describes), so this runs on every leg rather than being
-        # pinned to one like the docs build above. `--doctest-modules` is built
-        # into pytest core -- no new dependency (PYQ-237).
+        # `analysis/` is torch/Lightning-free, so this is cheap to run on every
+        # PR. `--doctest-modules` is built into pytest core -- no new dependency.
         run: uv run pytest --doctest-modules pyquant/analysis -q

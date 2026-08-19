@@ -86,7 +86,7 @@ def test_load_meta_missing_bundle_raises(fast_settings):
 
 
 def test_load_meta_reads_meta_json_without_loading_the_model(fast_settings):
-    """PYQ-283: only `model.ckpt`/`dataset_params.pt` need `load()`'s heavier deserialization."""
+    """Only `model.ckpt`/`dataset_params.pt` need `load()`'s heavier deserialization."""
     bundle_dir = fast_settings.checkpoint_dir / "AAPL"
     bundle_dir.mkdir(parents=True)
     (bundle_dir / "meta.json").write_text(
@@ -141,10 +141,10 @@ def test_walk_forward_backtest_aggregates_across_windows(
     assert 0.0 <= result.aggregated.calibration_coverage <= 1.0
     # No trained model artifacts should be persisted for a backtest.
     assert not (fast_settings.checkpoint_dir / "TEST").exists()
-    # compute_signals defaults off (PYQ-255): no extra forward pass unless asked.
+    # compute_signals defaults off: no extra forward pass unless asked.
     assert result.signals == []
     assert result.signal_returns_pct == []
-    # Window identity, in per_window order -- what compare_backtests (PYQ-266)
+    # Window identity, in per_window order -- what compare_backtests
     # verifies before treating two backtests' per-window differences as paired.
     assert len(result.origins) == 2
     assert result.origins == sorted(result.origins)
@@ -154,7 +154,7 @@ def test_walk_forward_backtest_aggregates_across_windows(
 def test_walk_forward_backtest_computes_a_signal_per_window_when_requested(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-255: compute_signals=True must populate one BUY/SELL/HOLD signal and one
+    """compute_signals=True must populate one BUY/SELL/HOLD signal and one
     realized return per window, using the same classify_signal() scan() uses."""
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
     monkeypatch.setattr(tft, "build_panel", lambda *a, **k: panel)
@@ -167,12 +167,12 @@ def test_walk_forward_backtest_computes_a_signal_per_window_when_requested(
     assert all(s in ("BUY", "SELL", "HOLD") for s in result.signals)
     assert len(result.signal_returns_pct) == 2
     assert all(isinstance(r, float) for r in result.signal_returns_pct)
-    # PYQ-149: no conformal offset is ever applied here, so this must say so
+    # No conformal offset is ever applied here, so this must say so
     # explicitly rather than silently claiming parity with scan().
     assert result.signals_calibrated is False
 
 
-# --- PYQ-149: --signals measures an uncalibrated band, and must say so -------
+# --- --signals measures an uncalibrated band, and must say so -------
 
 
 def test_signals_with_calibration_configured_warns_and_reports_uncalibrated(
@@ -213,7 +213,7 @@ def test_signals_without_compute_signals_does_not_warn_about_calibration(
     assert "PYQ-149" not in caplog.text
 
 
-# --- PYQ-328: overlapping windows must not silently double-count in the P&L -------
+# --- overlapping windows must not silently double-count in the P&L -------
 
 
 def test_walk_forward_backtest_rejects_overlapping_windows_with_signals(
@@ -313,8 +313,8 @@ def test_train_evaluates_best_checkpoint_not_live_model(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
     """Reported metrics must come from the reloaded best checkpoint (the deployed
-    model), not the live post-fit model EarlyStopping leaves past the best epoch
-    (PYQ-109). The two are distinct objects; assert evaluation used the reload."""
+    model), not the live post-fit model EarlyStopping leaves past the best epoch.
+    The two are distinct objects; assert evaluation used the reload."""
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
     monkeypatch.setattr(tft, "build_panel", lambda *a, **k: panel)
 
@@ -349,7 +349,7 @@ def test_pooling_preserves_valid_sector_column_for_other_symbols(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
     """Pooling a sector-ETF symbol must not strip its own SEC_ column from the
-    other pooled symbols that legitimately have it (PYQ-111)."""
+    other pooled symbols that legitimately have it."""
     base = add_technical_indicators(sample_ohlcv_df).dropna()
     panel_aaa = base.copy()
     panel_aaa["SEC_SPY"] = 0.01  # AAA legitimately carries SPY as a sector feature
@@ -369,7 +369,7 @@ def test_pooling_preserves_valid_sector_column_for_other_symbols(
 
 
 def test_train_seeds_everything_and_records_seed(monkeypatch, sample_ohlcv_df, fast_settings):
-    """train() must seed before the fit and persist the seed for reproducibility (PYQ-210)."""
+    """train() must seed before the fit and persist the seed for reproducibility."""
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
     monkeypatch.setattr(tft, "build_panel", lambda *a, **k: panel)
 
@@ -387,10 +387,11 @@ def test_train_seeds_everything_and_records_seed(monkeypatch, sample_ohlcv_df, f
 def test_two_identically_seeded_runs_produce_identical_metrics(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-246: PYQ-210's own acceptance criterion was "two consecutive train() calls
-    with the same seed and a pinned dataset produce identical val_loss" -- but the test
-    that shipped for it only checked that the seed is *passed* and *recorded*
-    (test_train_seeds_everything_and_records_seed, above), not that the run is
+    """The acceptance criterion for seeded reproducibility was "two consecutive
+    train() calls with the same seed and a pinned dataset produce identical
+    val_loss" -- but the test that shipped for it
+    (test_train_seeds_everything_and_records_seed, above) only checked that the
+    seed is *passed* and *recorded*, not that the run is
     actually reproducible. seed_everything() does not by itself guarantee determinism
     on every backend (cuDNN autotuning, num_workers > 0 ordering), so the property this
     project claims could have been false on some configurations without anything
@@ -416,7 +417,7 @@ def test_two_identically_seeded_runs_produce_identical_metrics(
 
 
 def test_train_threads_num_workers_into_dataloaders(monkeypatch, sample_ohlcv_df, fast_settings):
-    """TrainingConfig.num_workers must reach the DataLoader construction (PYQ-218)."""
+    """TrainingConfig.num_workers must reach the DataLoader construction."""
     from pytorch_forecasting import TimeSeriesDataSet
 
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
@@ -440,7 +441,7 @@ def test_train_threads_num_workers_into_dataloaders(monkeypatch, sample_ohlcv_df
 
 
 def test_train_threads_precision_into_trainer(monkeypatch, sample_ohlcv_df, fast_settings):
-    """TrainingConfig.precision must reach the Trainer (PYQ-223), run safely regardless."""
+    """TrainingConfig.precision must reach the Trainer, and run safely regardless."""
     from lightning.pytorch import Trainer as RealTrainer
 
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
@@ -463,7 +464,7 @@ def test_train_threads_precision_into_trainer(monkeypatch, sample_ohlcv_df, fast
 def test_prediction_decoder_covers_steps_after_last_observed_bar(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-115: the forecast must decode FUTURE steps, not re-predict observed days.
+    """The forecast must decode FUTURE steps, not re-predict observed days.
 
     `predict=True` anchors the decoder to the last `max_prediction_length`
     timesteps present in the frame. Handed a frame that ends at the last
@@ -488,7 +489,7 @@ def test_prediction_decoder_covers_steps_after_last_observed_bar(
 def test_prediction_encoder_ends_on_the_last_observed_bar(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-115: attention_to_series() labels attention with the *last* observed
+    """attention_to_series() labels attention with the *last* observed
     panel dates, so the encoder must genuinely end on the last observed bar."""
     from pyquant.data.dataset import panel_to_long
 
@@ -510,7 +511,7 @@ def test_prediction_encoder_ends_on_the_last_observed_bar(
 def test_pooling_date_aligns_symbols_with_unequal_history(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-116: a late-listing symbol's validation window must not sit inside training.
+    """A late-listing symbol's validation window must not sit inside training.
 
     train() derives `cutoff` from the *global* max time_idx. With per-symbol
     positional indices, a shorter symbol's entire series -- including the window
@@ -533,7 +534,7 @@ def test_pooling_date_aligns_symbols_with_unequal_history(
 def test_train_warns_when_a_symbols_history_ends_before_the_cutoff(
     monkeypatch, sample_ohlcv_df, fast_settings, caplog
 ):
-    """PYQ-116: date alignment fixes late *starts*; a stale symbol that stops early
+    """Date alignment fixes late *starts*; a stale symbol that stops early
     still has its validation window inside training, so say so out loud."""
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
     panels = {"LIVE": panel, "STALE": panel.head(200)}
@@ -550,7 +551,7 @@ def test_train_warns_when_a_symbols_history_ends_before_the_cutoff(
 def test_train_evaluates_many_validation_windows_not_a_single_one(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-117: `predict=True` plus a one-horizon holdout gave exactly 1 sample --
+    """`predict=True` plus a one-horizon holdout gave exactly 1 sample --
     5 points driving every reported metric AND early stopping."""
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
     monkeypatch.setattr(tft, "build_panel", lambda *a, **k: panel)
@@ -565,7 +566,7 @@ def test_train_evaluates_many_validation_windows_not_a_single_one(
 def test_train_evaluation_scores_every_default_baseline_beyond_persistence(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-275: `_evaluate_validation` now threads the encoder history it
+    """`_evaluate_validation` threads the encoder history it
     already has through to `evaluate_predictions`, so a real bundle's
     reported metrics carry more than the single persistence comparator."""
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
@@ -586,7 +587,7 @@ def test_train_evaluation_scores_every_default_baseline_beyond_persistence(
 def test_validation_predictions_actuals_and_persistence_baseline_share_price_units(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-240/PYQ-313: upstream prediction outputs must stay in raw target units.
+    """Upstream prediction outputs must stay in raw target units.
 
     This independently maps the decoder indices back to raw Close values. It
     fails if pytorch-forecasting starts returning any of the arrays normalised.
@@ -628,7 +629,7 @@ def test_validation_predictions_actuals_and_persistence_baseline_share_price_uni
 
 
 def test_walk_forward_window_validation_targets_its_own_origin(sample_ohlcv_df, settings):
-    """PYQ-127: every rolling origin evaluated the *same* final window, so a
+    """Every rolling origin evaluated the *same* final window, so a
     5-window backtest was 5 models scored on one identical 5 days."""
     from pyquant.data.dataset import align_time_index, make_dataset, panel_to_long
 
@@ -648,7 +649,7 @@ def test_walk_forward_window_validation_targets_its_own_origin(sample_ohlcv_df, 
     assert len(set(windows)) == 3, f"origins collapsed onto the same window: {windows}"
 
 
-# --- PYQ-118 / PYQ-119: schema drift and recorded config ---------------------
+# --- schema drift and recorded config ---------------------
 
 
 def _rich_and_lean_panels(sample_ohlcv_df):
@@ -665,7 +666,7 @@ def _rich_and_lean_panels(sample_ohlcv_df):
 def test_predict_raises_a_clear_error_when_a_trained_feature_is_missing(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-118: this was a bare `KeyError: 'SEC_SPY'` from inside pytorch-forecasting."""
+    """This was a bare `KeyError: 'SEC_SPY'` from inside pytorch-forecasting."""
     from pyquant.data.dataset import panel_to_long
 
     rich, lean = _rich_and_lean_panels(sample_ohlcv_df)
@@ -699,7 +700,7 @@ def test_predict_ignores_columns_not_seen_during_training(
 def test_prediction_rejects_a_multi_symbol_frame_instead_of_returning_group_zero(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-131: batched frames must not silently return another symbol's path."""
+    """Batched frames must not silently return another symbol's path."""
     from pyquant.data.dataset import panel_to_long
 
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
@@ -717,7 +718,7 @@ def test_prediction_rejects_a_multi_symbol_frame_instead_of_returning_group_zero
 def test_interpret_raises_on_encoder_name_weight_length_mismatch(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-147: interpret() used to zip names to weights with strict=False, which
+    """interpret() used to zip names to weights with strict=False, which
     would silently truncate and misattribute weights to the wrong feature names
     on any length mismatch instead of failing loudly."""
     from pyquant.data.dataset import panel_to_long
@@ -745,7 +746,7 @@ def test_interpret_raises_on_encoder_name_weight_length_mismatch(
 
 
 def test_train_records_the_resolved_data_config(monkeypatch, sample_ohlcv_df, fast_settings):
-    """PYQ-119: the feature schema is a function of the data toggles, so the bundle
+    """The feature schema is a function of the data toggles, so the bundle
     must record them -- nothing else can recover them later."""
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
     monkeypatch.setattr(tft, "build_panel", lambda *a, **k: panel)
@@ -777,7 +778,7 @@ def test_settings_for_bundle_restores_the_recorded_data_toggles(fast_settings):
     assert fast_settings.data.use_sectors is True
 
 
-# --- PYQ-224 / PYQ-225: configurable patience, recorded provenance -----------
+# --- configurable patience, recorded provenance -----------
 
 
 def _spy_trainer_patience(monkeypatch, recorded):
@@ -797,7 +798,7 @@ def _spy_trainer_patience(monkeypatch, recorded):
 def test_train_threads_early_stopping_patience_into_the_callback(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-224: patience was a literal 5, while every neighbouring knob was configurable."""
+    """Patience was a literal 5, while every neighbouring knob was configurable."""
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
     monkeypatch.setattr(tft, "build_panel", lambda *a, **k: panel)
     fast_settings.training.early_stopping_patience = 2
@@ -824,7 +825,7 @@ def test_backtest_threads_early_stopping_patience_into_the_callback(
 
 
 def test_train_records_provenance_including_the_pin(monkeypatch, sample_ohlcv_df, fast_settings):
-    """PYQ-225: seed + pinned data only reproduce a run if the code version is known too."""
+    """Seed + pinned data only reproduce a run if the code version is known too."""
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
     monkeypatch.setattr(tft, "build_panel", lambda *a, **k: panel)
 
@@ -837,7 +838,7 @@ def test_train_records_provenance_including_the_pin(monkeypatch, sample_ohlcv_df
     assert "git_sha" in provenance  # best-effort: present, may be None
 
 
-# --- PYQ-250: purge + embargo around every split ------------------------------
+# --- purge + embargo around every split ------------------------------
 
 
 def _decoder_range(ds) -> tuple[int, int]:
@@ -862,14 +863,14 @@ def _long_df(sample_ohlcv_df):
 def test_no_training_decoder_overlaps_the_validation_window_at_any_origin(
     sample_ohlcv_df, fast_settings
 ):
-    """The remaining known member of the leak family (PYQ-250).
+    """The remaining known member of the leak family.
 
     A training sample whose decoder reaches the days immediately before the
     split shares target days with the period about to be scored -- the
     validation sample reads exactly those days through its own encoder. Purge
     drops them; embargo drops a further buffer for serial correlation. Asserted
-    at *every* walk-forward origin, not just one, because PYQ-127's defect was
-    that the origins were not actually distinct.
+    at *every* walk-forward origin, not just one, because a previous defect
+    meant the origins were not actually distinct.
     """
     from pyquant.data.dataset import make_dataset
 
@@ -898,8 +899,8 @@ def test_no_training_decoder_overlaps_the_validation_window_at_any_origin(
 
 def test_purge_and_embargo_shrink_the_training_slice_by_exactly_their_sum(fast_settings):
     """Both knobs are configurable and additive, and zeroing them restores the
-    pre-PYQ-250 geometry exactly -- which is what makes the before/after
-    skill comparison in the ticket a controlled one."""
+    previous geometry exactly -- which is what makes a before/after
+    skill comparison a controlled one."""
     fast_settings.training.max_prediction_length = 5
 
     fast_settings.training.purge_horizon = 0
@@ -918,7 +919,7 @@ def test_train_still_validates_on_the_full_holdout_after_purging(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
     """Purging must shrink *training* only. If it moved the validation window
-    too, the sample size PYQ-117 fought for would quietly shrink with it."""
+    too, the hard-won sample size would quietly shrink with it."""
     panel = add_technical_indicators(sample_ohlcv_df).dropna()
     monkeypatch.setattr(tft, "build_panel", lambda *a, **k: panel)
     fast_settings.training.validation_days = 30
@@ -935,7 +936,7 @@ def test_train_still_validates_on_the_full_holdout_after_purging(
     assert purged.evaluation.n_samples == unpurged.evaluation.n_samples
 
 
-# --- PYQ-143: checkpoint selection disjoint from the reported test window -----
+# --- checkpoint selection disjoint from the reported test window -----
 
 
 def _spy_trainer_val_dataset(monkeypatch, captured, key):
@@ -961,7 +962,7 @@ def _spy_trainer_val_dataset(monkeypatch, captured, key):
 def test_train_fits_against_a_selection_window_disjoint_from_the_reported_test_window(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-143: EarlyStopping/ModelCheckpoint must select the checkpoint against
+    """EarlyStopping/ModelCheckpoint must select the checkpoint against
     a window that is neither the training data nor the window EvaluationMetrics
     is later reported from. Before this fix both used the same `val_loader`,
     so the reported metrics were a best-of-many-epochs statistic (the same
@@ -989,7 +990,7 @@ def test_train_fits_against_a_selection_window_disjoint_from_the_reported_test_w
     reported_range = _decoder_range(captured["reported_val_dataset"])
     assert fit_range != reported_range
     # Selection strictly precedes the reported test window -- not just a
-    # different window, but the ordered, purged geometry PYQ-143 asks for.
+    # different window, but the ordered, purged geometry described above.
     assert fit_range[1] < reported_range[0]
 
 
@@ -1038,7 +1039,7 @@ def test_selection_days_is_configurable_and_recorded_on_the_bundle(
     assert bundle.meta["config"]["training"]["selection_days"] == 15
 
 
-# --- PYQ-265: repeat a backtest across seeds -----------------------------------
+# --- repeat a backtest across seeds -----------------------------------
 
 
 def test_walk_forward_backtest_multi_seed_runs_once_per_seed_and_retains_each_result(
@@ -1142,7 +1143,7 @@ def test_seed_sweep_result_skill_sd_is_zero_for_a_single_seed(
     assert result.skill_sd == 0.0
 
 
-# --- PYQ-248: the conformal offset travels with the bundle --------------------
+# --- the conformal offset travels with the bundle --------------------
 
 
 def test_calibration_slice_produces_an_offset_that_forecast_reuses(
@@ -1198,7 +1199,7 @@ def test_a_bundle_without_a_calibration_slice_records_no_offset(
 def test_permutation_importance_ranks_the_injected_signal_above_pure_noise_features(
     monkeypatch, tmp_path
 ):
-    """PYQ-314: sanity-checks permutation_importance() itself, independent of any
+    """Sanity-checks permutation_importance() itself, independent of any
     question about what interpret()'s TFT weights mean -- on a panel where exactly
     one feature (Signal) actually drives the target and the rest are pure noise, a
     working implementation must rank Signal at or near the top.
@@ -1210,7 +1211,7 @@ def test_permutation_importance_ranks_the_injected_signal_above_pure_noise_featu
     (panel_to_long() computes LogReturn from Close directly). Shuffling Signal
     alone left correlated echoes of it intact in every indicator column, which
     is a genuine, useful finding about permutation importance's blind spot with
-    collinear features (see the PYQ-314 resolution note and PYQ-316) -- but it
+    collinear features -- but it
     would make a poor mechanics check for this function specifically, so this
     test isolates the mechanism instead of exercising that interaction.
     """
@@ -1272,7 +1273,7 @@ def test_permutation_importance_ranks_the_injected_signal_above_pure_noise_featu
 def test_permutation_importance_logs_a_cost_estimate_before_the_feature_loop(
     monkeypatch, tmp_path, caplog
 ):
-    """PYQ-329: one full-validation-set pass per feature with no size/cost guard
+    """One full-validation-set pass per feature with no size/cost guard
     and no feedback to the caller until it returns. A caller with 20-30+ feature
     columns (macro + sectors + sentiment + technicals + options) has no way to
     know how long this will take before it's already running -- log an estimate,
@@ -1325,10 +1326,10 @@ def test_permutation_importance_logs_a_cost_estimate_before_the_feature_loop(
 def test_tune_writes_a_config_and_scores_the_winner_on_a_held_out_split(
     monkeypatch, sample_ohlcv_df, fast_settings
 ):
-    """PYQ-253: needs the 'tuning' extra (optuna/statsmodels/tensorboard), which CI's
-    default job does not install -- skips cleanly there, same disposition PYQ-308
-    already established for a real-FinBERT CI job. Verified locally with the extra
-    installed (see the ticket's resolution note for a real run's output).
+    """Needs the 'tuning' extra (optuna/statsmodels/tensorboard), which CI's
+    default job does not install -- skips cleanly there, the same disposition
+    already established for a real-FinBERT CI job. Verified locally with the
+    extra installed.
     """
     pytest.importorskip("optuna")
     pytest.importorskip("statsmodels")

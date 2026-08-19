@@ -39,13 +39,13 @@ def test_add_technical_indicators_leaves_warmup_rows_genuinely_nan(sample_ohlcv_
     instead of being fabricated via bfill or emitted off a one-row window.
 
     SMA_50 needs 49 real days. The EMA pair used to emit a value from row 1 --
-    literally ``close[0]``, an average of nothing -- and MACD inherited it
-    (PYQ-132), which is the same defect PYQ-121 fixed for RSI_14.
+    literally ``close[0]``, an average of nothing -- and MACD inherited it,
+    the same defect once fixed for RSI_14.
 
     The exponential warm-ups are ``warmup_spans * span`` rather than one span:
     masking a single span stops a value being emitted off a one-row window but
     leaves the recursion's seed weighted 2.3% at the first surviving row, worth
-    5.66% of MACD's own magnitude (PYQ-137). These lengths move with
+    5.66% of MACD's own magnitude. These lengths move with
     ``DEFAULT_EMA_WARMUP_SPANS``.
     """
     out = prices.add_technical_indicators(sample_ohlcv_df)
@@ -73,10 +73,10 @@ def test_add_technical_indicators_leaves_warmup_rows_genuinely_nan(sample_ohlcv_
 def test_panel_warmup_is_decided_by_the_longest_window_not_by_sma_50(sample_ohlcv_df):
     """Each indicator must cut its own warm-up, not rely on SMA_50 cutting it.
 
-    PYQ-121 called that "an accidental dependency between two unrelated
+    This is "an accidental dependency between two unrelated
     indicators": SMA_50 happens to drop the first 49 rows, so a shorter
     indicator emitting garbage before its window filled was masked. Dropping
-    SMA_50 must therefore still exclude the MACD warm-up (PYQ-132).
+    SMA_50 must therefore still exclude the MACD warm-up.
     """
     out = prices.add_technical_indicators(sample_ohlcv_df)
     positions = {c: out.index.get_loc(out[c].first_valid_index()) for c in prices.INDICATOR_COLUMNS}
@@ -119,7 +119,7 @@ def test_fetch_prices_uses_yfinance(monkeypatch, sample_ohlcv_df):
 
 def test_fetch_prices_honors_start_without_end(monkeypatch, sample_ohlcv_df):
     """Passing only `start` must use the date range, not silently fall back to
-    `period` and discard it (PYQ-112)."""
+    `period` and discard it."""
     received = {}
 
     class FakeTicker:
@@ -137,10 +137,10 @@ def test_fetch_prices_honors_start_without_end(monkeypatch, sample_ohlcv_df):
 
 
 def test_fetch_prices_honors_end_without_start(monkeypatch, sample_ohlcv_df):
-    """PYQ-171: passing only `end` must compute a start from the configured
+    """Passing only `end` must compute a start from the configured
     `period` anchored on `end`, not fall through to yfinance's own undocumented
     default (empirically ~1 month before `end`) -- which silently truncated any
-    end-only fetch (e.g. PYQ-284's --as-of) to a sliver of the requested history."""
+    end-only fetch (e.g. an --as-of fetch) to a sliver of the requested history."""
     received = {}
 
     class FakeTicker:
@@ -161,7 +161,7 @@ def test_fetch_prices_honors_end_without_start(monkeypatch, sample_ohlcv_df):
 
 def test_fetch_prices_recovers_from_transient_failure(monkeypatch, sample_ohlcv_df):
     """A single transient yfinance failure must be retried, not hard-fail the
-    whole panel build (PYQ-215)."""
+    whole panel build."""
     from pyquant.data import retry
 
     monkeypatch.setattr(retry, "_sleep", lambda _s: None)
@@ -196,9 +196,6 @@ def test_fetch_prices_raises_on_empty(monkeypatch):
         prices.fetch_prices("BADSYM")
 
 
-# --- PYQ-245's mutation survey: _period_start had zero tests -----------------
-
-
 def test_period_start_parses_years():
     assert prices._period_start("5y", anchor="2024-06-15") == "2019-06-15"
 
@@ -222,7 +219,7 @@ def test_period_start_is_case_insensitive():
 
 
 def test_period_start_uses_the_given_anchor_not_todays_date():
-    """PYQ-284: defaulting to the real clock instead of the caller's own `end`
+    """Defaulting to the real clock instead of the caller's own `end`
     silently truncates the requested lookback to whatever gap sits between
     `end` and today -- the whole reason `anchor` exists."""
     assert prices._period_start("1y", anchor="2020-01-01") == "2019-01-01"
@@ -233,7 +230,7 @@ def test_period_start_falls_back_to_five_years_on_an_unrecognised_format():
     assert prices._period_start("bogus", anchor="2024-06-15") == "2019-06-15"
 
 
-# --- PYQ-121: RSI must be Wilder's RSI, not a simple moving average ----------
+# --- RSI must be Wilder's RSI, not a simple moving average ----------
 
 
 def _wilder_rsi_reference(values, period=14):
@@ -295,7 +292,7 @@ def test_compute_rsi_is_0_when_price_only_falls():
 
 
 def test_wilder_average_seeds_on_the_exact_period_boundary():
-    """PYQ-245's mutation survey found `len(valid) < period` untested at its own
+    """`len(valid) < period` was untested at its own
     boundary: every existing RSI test has far more than `period` rows, so a
     mutant flipping the comparison to `<=` (treating exactly `period` valid
     changes as insufficient) survived. With exactly `period` values, the
@@ -311,19 +308,19 @@ def test_wilder_average_seeds_on_the_exact_period_boundary():
 
 
 def test_compute_rsi_is_50_on_a_flat_series():
-    """PYQ-152: avg_gain == avg_loss == 0 is neutral, not maximally overbought."""
+    """avg_gain == avg_loss == 0 is neutral, not maximally overbought."""
     flat = pd.Series([100.0] * 30)
     rsi = prices.compute_rsi(flat, 14)
     np.testing.assert_allclose(rsi.dropna().to_numpy(), 50.0)
 
 
-# --- PYQ-135: no inf may reach the panel -------------------------------------
+# --- no inf may reach the panel -------------------------------------
 
 
 def test_volume_change_is_nan_not_inf_on_a_zero_volume_session(sample_ohlcv_df):
     """A halted/gapped session reported as Volume=0 makes the *next* row's
     pct_change divide by zero. inf is not NaN, so it survives build_panel()'s
-    dropna() and poisons GroupNormalizer's fitted scale (PYQ-135)."""
+    dropna() and poisons GroupNormalizer's fitted scale."""
     df = sample_ohlcv_df.copy()
     df.iloc[60, df.columns.get_loc("Volume")] = 0.0
 
@@ -337,7 +334,7 @@ def test_volume_change_is_nan_not_inf_on_a_zero_volume_session(sample_ohlcv_df):
 
 def test_no_indicator_column_emits_inf_for_a_flat_or_zero_series():
     """Belt-and-braces: the whole indicator block is inf-free even on degenerate
-    input, so a new indicator cannot reintroduce the PYQ-135 class silently."""
+    input, so a new indicator cannot reintroduce that inf class silently."""
     n = 200
     idx = pd.bdate_range("2023-01-02", periods=n, name="Date")
     df = pd.DataFrame(
@@ -349,13 +346,13 @@ def test_no_indicator_column_emits_inf_for_a_flat_or_zero_series():
     assert not np.isinf(out.select_dtypes("number").to_numpy()).any()
 
 
-# --- PYQ-137: EMA warm-up must be long enough that the seed has decayed -------
+# --- EMA warm-up must be long enough that the seed has decayed -------
 
 
 def _full_history_ema(n_prior: int, window: pd.Series, span: int) -> pd.Series:
     """EMA_``span`` computed with ``n_prior`` extra rows of history in front.
 
-    This is the reference PYQ-137 actually cares about: what the indicator would
+    This is the reference this test actually cares about: what the indicator would
     read on a charting package that has more history than our panel starts with.
     """
     rng = np.random.default_rng(99)
@@ -368,9 +365,9 @@ def test_first_surviving_ema_row_matches_a_full_history_reference(sample_ohlcv_d
     """From the first surviving panel row onward, EMA_26 must agree with an EMA
     that had ample prior history to within 0.05% of price.
 
-    PYQ-132 masked the first ``span`` outputs but did not change the recursion,
+    Masking the first ``span`` outputs did not change the recursion,
     which ``adjust=False`` seeds at ``close[0]``; the first rows that *were*
-    emitted still carried the seed (PYQ-137). A four-span warm-up decays it.
+    emitted still carried the seed. A four-span warm-up decays it.
     """
     window = sample_ohlcv_df["Close"].reset_index(drop=True)
     reference = _full_history_ema(3000, window, span=26)
@@ -397,10 +394,10 @@ def test_ema_warmup_spans_is_configurable_and_trades_rows_for_accuracy(sample_oh
 
 
 def test_fetch_prices_parses_a_real_recorded_yfinance_payload(monkeypatch):
-    """PYQ-243: every other test here mocks at our own function boundary, which
+    """Every other test here mocks at our own function boundary, which
     verifies our logic against our own assumptions about the payload -- it cannot
     catch the failure that actually happens in production, the vendor changing its
-    response shape (PYQ-228: yfinance silently jumped 0.2.x -> 1.4.1 and flipped
+    response shape (yfinance once silently jumped 0.2.x -> 1.4.1 and flipped
     auto_adjust's default mid-series). This drives the real fetch_prices()/
     normalize_ohlcv() path from one real recorded Ticker.history() response instead
     of a hand-built frame.

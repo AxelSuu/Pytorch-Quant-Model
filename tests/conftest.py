@@ -6,7 +6,7 @@ import os
 # whether stdout looks like a terminal. `pyquant.cli.app` builds its Console at
 # import, so CLI tests asserting on substrings of stdout passed under a piped
 # pytest run and failed under an interactive one -- the same test, two answers,
-# decided by the ambient terminal (PYQ-138). Pin it before any test module
+# decided by the ambient terminal. Pin it before any test module
 # imports the CLI, so output is deterministic either way.
 os.environ["NO_COLOR"] = "1"
 os.environ["TERM"] = "dumb"
@@ -47,7 +47,7 @@ def settings(tmp_path):
     s.data.use_macro = False
     s.data.use_sectors = False
     s.data.use_sentiment = False
-    # PYQ-158: use_options defaulted to True and options_history_dir defaulted to
+    # use_options defaulted to True and options_history_dir defaulted to
     # the real repo's data/options_history/ -- build_panel() would read whatever
     # snapshot history a developer had locally (via `pyquant snapshot`), so tests
     # ran differently locally than in CI, which never has any. Read-only (only

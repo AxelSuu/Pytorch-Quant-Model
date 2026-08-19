@@ -41,7 +41,7 @@ def _atomic_write_text(path: Path, text: str) -> None:
 
     Writes to a uniquely-named sibling temp file, then ``os.replace()``s it
     into place -- a rename is atomic on the same filesystem, unlike writing
-    directly to ``path`` (PYQ-155: a crash mid-write, or two threads racing
+    directly to ``path`` (a crash mid-write, or two threads racing
     the same fingerprint, could otherwise leave a truncated file that a
     stale-but-present sibling would still present as valid).
     """
@@ -90,7 +90,7 @@ def read_cache(
 ) -> pd.DataFrame | None:
     """Return the cached panel for ``key`` if present, valid, and not past its TTL.
 
-    A corrupt/truncated entry (PYQ-155: possible before writes were made atomic,
+    A corrupt/truncated entry (possible before writes were made atomic,
     and still possible from e.g. a disk-full write) is treated as a cache miss --
     the caller refetches -- rather than propagating a raw unpickling error out of
     ``build_panel``.
@@ -131,7 +131,7 @@ def read_pin(cache_dir: Path, name: str) -> pd.DataFrame | None:
     """Return a pinned dataset snapshot, ignoring any TTL -- exact reproducibility.
 
     A pin is meant to be exactly reproducible, so a corrupt entry cannot
-    silently fall back to a refetch the way a TTL cache miss can (PYQ-155) --
+    silently fall back to a refetch the way a TTL cache miss can --
     that would defeat the point of pinning. It raises, with a message naming
     the pin, rather than a bare unpickling error from deep in pandas.
     """
@@ -192,7 +192,7 @@ def write_pin(cache_dir: Path, name: str, panel: pd.DataFrame) -> None:
     )
 
 
-# --- Management helpers (PYQ-221) -------------------------------------------
+# --- Management helpers -----------------------------------------------------
 # The TTL only gates *read* validity; nothing ever deleted the underlying files,
 # so `.cache/pyquant/` grew unboundedly. These back the `pyquant cache`
 # subcommand. Top-level `*.pkl` are TTL entries; `pins/` is deliberately kept

@@ -1,4 +1,4 @@
-"""Split-conformal recalibration of the quantile band (PYQ-248)."""
+"""Split-conformal recalibration of the quantile band."""
 
 import numpy as np
 import pytest
@@ -29,7 +29,7 @@ def test_conformity_score_is_negative_inside_the_band_and_positive_outside():
 
 
 def test_calibration_narrows_a_deliberately_overwide_band_toward_nominal():
-    """The PYQ-117 pathology, reproduced and then fixed.
+    """An overwide-band pathology, reproduced and then fixed.
 
     A band covering ~100% of outcomes at a nominal 80% is nearly uninformative.
     Conformal calibration must pull it in, and coverage must land near nominal
@@ -37,7 +37,7 @@ def test_calibration_narrows_a_deliberately_overwide_band_toward_nominal():
     """
     rng = np.random.default_rng(7)
     actuals = rng.normal(0.0, 1.0, (600, 1))
-    # p10/p90 at +-8 sigma: absurdly wide, exactly the shape PYQ-117 measured.
+    # p10/p90 at +-8 sigma: absurdly wide.
     overwide = np.tile(np.array([[-8.0, 0.0, 8.0]]), (600, 1, 1))
 
     before = metrics.calibration_coverage(actuals, overwide[:, :, 0], overwide[:, :, -1])
@@ -76,7 +76,7 @@ def test_calibration_leaves_the_median_untouched():
 
 def test_calibration_keeps_the_band_monotonic_even_when_it_collapses():
     """A large negative offset can pull the outer edges inside the median, and
-    every consumer downstream assumes monotonic input (PYQ-124)."""
+    every consumer downstream assumes monotonic input."""
     predictions = _band([1.0], [5.0], [9.0])
     calibrated = apply_conformal_offset(predictions, ConformalOffset([-10.0], 0.8, 50))
     assert np.all(np.diff(calibrated, axis=-1) >= 0)
@@ -109,8 +109,9 @@ def test_offset_round_trips_through_its_dict_form():
 
 
 def test_offset_from_dict_accepts_a_legacy_scalar():
-    """Bundles calibrated before PYQ-144 stored a bare scalar in meta.json;
-    loading one must not error, and it should behave as a single-step offset."""
+    """Older bundles stored a bare scalar offset in meta.json instead of a
+    per-step list; loading one must not error, and it should behave as a
+    single-step offset."""
     legacy = {"offset": -0.25, "nominal_coverage": 0.8, "n_calibration": 42}
     assert ConformalOffset.from_dict(legacy).offset == [-0.25]
 
@@ -123,7 +124,7 @@ def test_applying_no_offset_is_the_identity():
 
 def test_applying_a_legacy_scalar_offset_broadcasts_to_every_step():
     """apply_conformal_offset must still accept a bare float/single-element
-    offset (a pre-PYQ-144 bundle) and widen every horizon step identically."""
+    offset (the legacy scalar format) and widen every horizon step identically."""
     predictions = np.tile(np.array([[-1.0, 0.0, 1.0]]), (1, 3, 1))  # horizon=3
     calibrated = apply_conformal_offset(predictions, 0.5)
     np.testing.assert_allclose(calibrated[0, :, 0], [-1.5, -1.5, -1.5])
@@ -137,9 +138,9 @@ def test_applying_offset_of_wrong_length_raises():
 
 
 def test_fit_conformal_offset_produces_different_offsets_when_dispersion_varies_by_step():
-    """PYQ-144 acceptance criterion: horizon-varying synthetic dispersion must
-    yield per-step offsets that differ, and each step's post-calibration
-    coverage must land closer to nominal than a single pooled offset's."""
+    """Horizon-varying synthetic dispersion must yield per-step offsets that
+    differ, and each step's post-calibration coverage must land closer to
+    nominal than a single pooled offset's."""
     rng = np.random.default_rng(42)
     n_cal, n_test, horizon = 2000, 4000, 3
     # True distribution is iid N(0, 1) at every step; the predicted band is
@@ -160,7 +161,7 @@ def test_fit_conformal_offset_produces_different_offsets_when_dispersion_varies_
     assert len(per_step.offset) == horizon
     assert len(set(round(o, 3) for o in per_step.offset)) == horizon  # all differ
 
-    # The old (pre-PYQ-144) behaviour: one offset pooled across every step.
+    # The old behaviour: one offset pooled across every step.
     pooled_scores = conformity_scores(
         cal_actuals, cal_predictions[:, :, 0], cal_predictions[:, :, -1]
     ).reshape(-1)

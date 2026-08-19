@@ -1,8 +1,8 @@
 name: Release
 
-# Tag-triggered rather than a manual dispatch (PYQ-274): the tag itself is the
-# thing being verified (see below), so there is no meaningful "release" without
-# one already pushed. A human still decides *when* to tag -- this workflow only
+# Tag-triggered rather than a manual dispatch: the tag itself is the thing
+# being verified (see below), so there is no meaningful "release" without one
+# already pushed. A human still decides *when* to tag -- this workflow only
 # makes the release that follows reproducible and checked, not the decision
 # itself.
 on:
@@ -30,10 +30,10 @@ jobs:
 
       - name: Verify the tag matches pyproject.toml's version
         # A version string that can drift from the commit it's tagged on
-        # provides none of reproducibility's third leg (CLAUDE.md's "seed +
-        # pinned data + code version"). Failing loudly here, rather than
-        # silently cutting a release the tag and the package disagree about,
-        # is the whole reason PYQ-274 asked for this workflow.
+        # provides none of reproducibility's third leg (seed + pinned data +
+        # code version). Failing loudly here, rather than silently cutting a
+        # release the tag and the package disagree about, is the whole reason
+        # this workflow exists.
         run: |
           tag_version="${GITHUB_REF_NAME#v}"
           pkg_version="$(uv run --frozen python -c '
@@ -54,9 +54,8 @@ jobs:
 
       - name: Cut a GitHub release
         # `gh` is preinstalled on GitHub-hosted runners; GITHUB_TOKEN is the
-        # ephemeral, repo-scoped token Actions provisions for every run, not a
-        # new credential (CLAUDE.md's secrets gate is about operator-provisioned
-        # keys like PYQUANT_API_KEYS, not this).
+        # ephemeral, repo-scoped token Actions provisions for every run, not an
+        # operator-provisioned credential.
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

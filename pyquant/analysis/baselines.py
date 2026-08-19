@@ -1,9 +1,9 @@
-"""Comparators beyond persistence for judging model skill (PYQ-275).
+"""Comparators beyond persistence for judging model skill.
 
 ``persistence_baseline_mae`` (``analysis/metrics.py``) is the only comparator
 this project has ever measured skill against, and it is uniquely favourable
 to the null: on a near-random-walk level series it is close to optimal by
-construction (PYQ-247's own finding), so failing to beat it is weak evidence
+construction, so failing to beat it is weak evidence
 about whether the model learned anything. "Does not beat persistence" and
 "does not beat anything a competent practitioner would try" are different
 statements, and only the second is worth publishing. A negative result is a
@@ -127,9 +127,8 @@ class AR1Baseline:
     optional dependency (the ``tuning`` extra), but this module is on
     ``train``/``backtest``'s core path, not just ``tune``'s, and a per-window
     ARIMA fit is materially slower than a closed-form AR(1) for a comparator
-    whose entire point is to be a cheap, unglamorous floor -- see the
-    resolution note on PYQ-275 for the full reasoning. AR(1) captures the one
-    thing seasonal-naive and drift don't (mean-reverting autocorrelation)
+    whose entire point is to be a cheap, unglamorous floor. AR(1) captures the
+    one thing seasonal-naive and drift don't (mean-reverting autocorrelation)
     without a new hard dependency.
     """
 

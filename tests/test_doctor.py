@@ -1,6 +1,6 @@
-"""Tests for analysis/doctor.py -- environment/bundle health checks (PYQ-263, PYQ-272).
+"""Tests for analysis/doctor.py -- environment/bundle health checks.
 
-`doctor` exists *because* PYQ-139 was invisible: a whole vendor's features
+`doctor` exists *because* a prior failure was invisible: a whole vendor's features
 vanished from every panel and only a log line said so. A diagnostic whose own
 failure mode is silence needs direct tests more than most code -- each
 unhealthy condition it claims to detect is constructed here and the report is

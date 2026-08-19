@@ -48,8 +48,25 @@ def test_forecast_command(monkeypatch):
     assert "$105.00" in result.stdout  # median day value
 
 
+def test_forecast_command_writes_a_png_chart_by_default(monkeypatch, tmp_path):
+    """PNG export is the standard chart output -- no --export flag required, and
+    no terminal rendering happens instead of it."""
+    monkeypatch.setattr(app_mod, "generate_forecast", lambda *a, **k: _fake_forecast())
+
+    class NoOptions:
+        put_call_ratio = None
+
+    monkeypatch.setattr(app_mod, "fetch_options_snapshot", lambda s: NoOptions())
+    monkeypatch.setattr(app_mod, "load_settings", lambda *a, **k: _settings_in(tmp_path))
+
+    result = runner.invoke(app_mod.app, ["forecast", "AAPL"])
+
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "checkpoints" / "AAPL" / "forecast.png").exists()
+    assert "Chart written to" in result.stdout
+
+
 def test_forecast_command_forwards_as_of_to_generate_forecast(monkeypatch):
-    """PYQ-284: --as-of must reach generate_forecast's `end` kwarg verbatim."""
     captured = {}
 
     def fake_generate_forecast(symbol, settings, bundle=None, pin=None, end=None):
@@ -94,8 +111,6 @@ def test_scan_handles_untrained(monkeypatch):
 
 
 def test_scan_survives_one_symbol_raising_non_filenotfound(monkeypatch):
-    """A non-FileNotFoundError from one symbol must not crash the whole scan (PYQ-113)."""
-
     def flaky(symbol, settings):
         if symbol == "BAD":
             raise RuntimeError("transient data-source error")
@@ -156,7 +171,7 @@ def test_train_command_pools_multiple_symbols(monkeypatch):
 
 
 def test_train_command_forwards_as_of_to_tft_train(monkeypatch):
-    """PYQ-284: --as-of must reach tft.train's `end` kwarg verbatim, so a checkpoint
+    """--as-of must reach tft.train's `end` kwarg verbatim, so a checkpoint
     trained "as of" a past date sees no data after it."""
     captured = {}
 
@@ -174,7 +189,7 @@ def test_train_command_forwards_as_of_to_tft_train(monkeypatch):
         )
 
     monkeypatch.setattr(app_mod.tft, "train", fake_train)
-    # --name required alongside --as-of (PYQ-326) -- see the two tests below.
+    # --name required alongside --as-of -- see the two tests below.
     result = runner.invoke(
         app_mod.app, ["train", "AAPL", "--as-of", "2026-07-29", "--name", "AAPL-as-of-test"]
     )
@@ -196,7 +211,7 @@ def test_train_command_rejects_malformed_as_of(monkeypatch):
 
 
 def test_train_command_rejects_as_of_without_name(monkeypatch):
-    """PYQ-326: --as-of with no --name would silently overwrite the symbol's
+    """--as-of with no --name would silently overwrite the symbol's
     production bundle (checkpoints/<symbol>/) with a truncated-history one."""
     monkeypatch.setattr(
         app_mod.tft,
@@ -248,7 +263,7 @@ def test_backtest_command_reports_aggregated_metrics(monkeypatch):
 
 
 def test_backtest_signals_flag_reports_pnl_and_reaches_json(monkeypatch):
-    """PYQ-255: --signals wires walk_forward_backtest's per-window signals through
+    """--signals wires walk_forward_backtest's per-window signals through
     evaluate_signals() and into both the Rich table and --format json."""
     from pyquant.models.tft import BacktestResult
 
@@ -286,7 +301,7 @@ def test_backtest_signals_flag_reports_pnl_and_reaches_json(monkeypatch):
 
 
 def test_backtest_signals_flag_labels_the_uncalibrated_band(monkeypatch):
-    """PYQ-149: --signals must say explicitly that its band is uncalibrated,
+    """--signals must say explicitly that its band is uncalibrated,
     both in the printed note and in --format json, rather than silently
     diverging from what scan() would show once calibration is configured."""
     from pyquant.models.tft import BacktestResult
@@ -335,7 +350,7 @@ def test_backtest_without_signals_flag_skips_the_extra_pass(monkeypatch):
     assert "Signal evaluation" not in result.stdout
 
 
-# --- PYQ-265: repeat a backtest across seeds ------------------------------------
+# --- repeat a backtest across seeds ------------------------------------
 
 
 def _seed_sweep_fixture():
@@ -359,7 +374,7 @@ def _seed_sweep_fixture():
 
 def test_backtest_without_seeds_flag_uses_the_single_run_path_unchanged(monkeypatch):
     """`--seeds` defaults to 1, which must reach `walk_forward_backtest`, not
-    the multi-seed path -- existing behaviour is unchanged (PYQ-265)."""
+    the multi-seed path -- existing behaviour is unchanged."""
     from pyquant.models.tft import BacktestResult
 
     ev = EvaluationMetrics(
@@ -413,7 +428,7 @@ def test_backtest_seeds_flag_json_output_includes_summary_and_per_seed(monkeypat
 
 
 def test_tune_command_reports_the_held_out_score_not_the_in_search_value(monkeypatch, tmp_path):
-    """PYQ-253: the in-search value and the held-out evaluation are different numbers
+    """The in-search value and the held-out evaluation are different numbers
     for a reason -- both must reach the user, clearly distinguished."""
     ev = EvaluationMetrics(
         model_mae=1.0, baseline_mae=1.2, directional_accuracy=0.6, calibration_coverage=0.8
@@ -477,7 +492,7 @@ def test_tune_command_reports_a_missing_extra_clearly(monkeypatch):
     assert "tuning" in result.output
 
 
-# --- PYQ-268: multi-symbol sweep harness ---------------------------------------
+# --- multi-symbol sweep harness ---------------------------------------
 
 
 def _fake_sweep_result():
@@ -652,7 +667,6 @@ def test_scan_signal_hold_when_band_straddles_zero(monkeypatch):
 
 
 def test_forecast_json_output_is_clean_parseable_json(monkeypatch):
-    """`--format json` must emit valid JSON with no ANSI escape codes (PYQ-212)."""
     monkeypatch.setattr(app_mod, "generate_forecast", lambda *a, **k: _fake_forecast())
 
     class NoOptions:
@@ -678,7 +692,6 @@ def test_scan_json_output_lists_per_symbol_records(monkeypatch):
 
 
 def test_cache_list_and_prune_commands(monkeypatch, tmp_path):
-    """`pyquant cache` list/prune wire the helpers to the CLI (PYQ-221)."""
     from pyquant.config import Settings
 
     def fake_load_settings():
@@ -698,7 +711,7 @@ def test_cache_list_and_prune_commands(monkeypatch, tmp_path):
 
 
 def test_snapshot_command_records_to_the_configured_history_dir(monkeypatch, tmp_path):
-    """PYQ-254: `pyquant snapshot SYMBOL` -- the only way to ever accumulate a
+    """`pyquant snapshot SYMBOL` -- the only way to ever accumulate a
     historical options-implied series, since yfinance exposes only a current chain.
     """
     from pyquant.config import Settings
@@ -772,7 +785,7 @@ def test_train_json_output_serializes_result(monkeypatch):
     assert data["evaluation"]["directional_accuracy"] == 0.6
 
 
-# --- PYQ-117: a percentage must never be shown without its denominator -------
+# --- a percentage must never be shown without its denominator -------
 
 
 def _train_result_with(**metric_kwargs):
@@ -811,7 +824,7 @@ def test_train_json_output_includes_the_metric_sample_size(monkeypatch):
     assert ev["n_points"] == 280
 
 
-# --- PYQ-267: per-horizon-step breakdown --------------------------------------
+# --- per-horizon-step breakdown --------------------------------------
 
 
 def test_train_json_output_includes_per_horizon_breakdown(monkeypatch):
@@ -874,7 +887,7 @@ def test_train_table_shows_a_per_horizon_breakdown_when_horizon_exceeds_one(monk
     assert "+50.0%" in result.stdout  # step 1's skill
 
 
-# --- PYQ-275: baselines beyond persistence -------------------------------------
+# --- baselines beyond persistence -------------------------------------
 
 
 def test_train_table_names_the_strongest_baseline_and_its_skill(monkeypatch):
@@ -896,8 +909,8 @@ def test_train_table_names_the_strongest_baseline_and_its_skill(monkeypatch):
 
 
 def test_train_table_omits_the_strongest_baseline_row_without_extra_baselines(monkeypatch):
-    """A bundle scored without `history` (PYQ-275 is additive) only ever has the
-    "persistence" entry -- no strongest-baseline row to show."""
+    """A bundle scored without `history` only ever has the "persistence" entry
+    -- no strongest-baseline row to show."""
     monkeypatch.setattr(
         app_mod.tft,
         "train",
@@ -927,7 +940,7 @@ def test_train_json_output_includes_baseline_maes_and_strongest_baseline(monkeyp
 
 
 def test_train_table_still_shows_crps_and_winkler_rows_at_exactly_zero(monkeypatch):
-    """PYQ-156: `if ev.crps:`/`if ev.winkler_score:` were bare truthy checks, so a
+    """`if ev.crps:`/`if ev.winkler_score:` were bare truthy checks, so a
     legitimate 0.0 (e.g. a degenerate/perfect band) silently dropped the row."""
     monkeypatch.setattr(
         app_mod.tft, "train", lambda *a, **k: _train_result_with(crps=0.0, winkler_score=0.0)
@@ -938,7 +951,7 @@ def test_train_table_still_shows_crps_and_winkler_rows_at_exactly_zero(monkeypat
     assert "Winkler" in result.stdout
 
 
-# --- PYQ-122: the calibration band label must follow the configured quantiles -
+# --- the calibration band label must follow the configured quantiles -
 
 
 def test_train_table_labels_the_calibration_band_from_configured_quantiles(monkeypatch, tmp_path):
@@ -974,7 +987,7 @@ def test_backtest_table_labels_the_calibration_band_from_configured_quantiles(
     assert "p10-p90" not in result.stdout
 
 
-# --- PYQ-120: failures must be clean messages, not tracebacks ----------------
+# --- failures must be clean messages, not tracebacks ----------------
 
 
 def test_forecast_on_untrained_symbol_exits_cleanly_without_a_traceback(monkeypatch, tmp_path):
@@ -1016,7 +1029,7 @@ def _fake_interpretation(bundle_skill):
 
 
 def test_explain_warns_when_the_bundle_does_not_beat_the_baseline(monkeypatch):
-    """PYQ-314: an interpretation of a model that does not beat persistence describes
+    """An interpretation of a model that does not beat persistence describes
     what it attends to, not what moves the price -- explain must say so."""
     monkeypatch.setattr(app_mod, "explain_forecast", lambda *a, **k: _fake_interpretation(-0.05))
     monkeypatch.setattr(app_mod.tft, "load", lambda *a, **k: object())
@@ -1049,7 +1062,7 @@ def test_explain_json_carries_bundle_skill(monkeypatch):
     assert payload["bundle_skill"] == 0.12
 
 
-# --- PYQ-124: a crossed band must never reach display or signalling ----------
+# --- a crossed band must never reach display or signalling ----------
 
 
 def test_forecast_table_renders_a_crossed_band_monotonically(monkeypatch):
@@ -1066,7 +1079,7 @@ def test_forecast_table_renders_a_crossed_band_monotonically(monkeypatch):
     assert rendered == ["$90.00", "$100.00", "$110.00"]
 
 
-# --- PYQ-125: use_options must actually gate the options fetch ---------------
+# --- use_options must actually gate the options fetch ---------------
 
 
 def test_forecast_skips_the_options_fetch_when_use_options_is_false(monkeypatch, tmp_path):
@@ -1103,7 +1116,7 @@ def _simple_forecast():
     )
 
 
-# --- PYQ-277: `--provider` actually reaches DataConfig.price_provider --------
+# --- `--provider` actually reaches DataConfig.price_provider --------
 
 
 def test_build_settings_defaults_to_yfinance_when_provider_is_not_passed(monkeypatch, tmp_path):
@@ -1121,7 +1134,7 @@ def test_build_settings_applies_a_valid_provider_override(monkeypatch, tmp_path)
 def test_build_settings_rejects_an_unknown_provider_with_a_clean_message(monkeypatch, tmp_path):
     """PriceProviderError is a RuntimeError, not one of EXPECTED_FAILURES, so an
     unknown name must be rejected here rather than surface as an uncaught
-    traceback from inside build_panel (PYQ-120's convention)."""
+    traceback from inside build_panel."""
     monkeypatch.setattr(app_mod, "load_settings", lambda *a, **k: _settings_in(tmp_path))
     with pytest.raises(ValueError, match="tiingo"):
         app_mod._build_settings(None, False, False, False, provider="polygon")
@@ -1156,7 +1169,7 @@ def test_train_command_threads_provider_through_to_build_panel(monkeypatch, tmp_
     assert seen["price_provider"] == "tiingo"
 
 
-# --- PYQ-126: no unreachable branch in _fmt_bytes ----------------------------
+# --- no unreachable branch in _fmt_bytes ----------------------------
 
 
 def test_fmt_bytes_formats_every_unit():
@@ -1168,7 +1181,7 @@ def test_fmt_bytes_formats_every_unit():
     assert app_mod._fmt_bytes(5000 * 1024**3) == "5000.0 GB"
 
 
-# --- PYQ-226: the spread across backtest windows, not just the mean ----------
+# --- the spread across backtest windows, not just the mean ----------
 
 
 def test_backtest_table_shows_per_window_spread(monkeypatch):
@@ -1191,11 +1204,10 @@ def test_backtest_table_shows_per_window_spread(monkeypatch):
     assert "100.0%" in result.stdout
 
 
-# --- PYQ-231: failure paths, which had zero coverage -------------------------
+# --- failure paths, which had zero coverage -------------------------
 
 
 def test_train_with_a_missing_config_file_fails_instead_of_using_defaults(monkeypatch, tmp_path):
-    """PYQ-128 via the CLI: silently training on defaults is the dangerous outcome."""
     called = []
     monkeypatch.setattr(app_mod.tft, "train", lambda *a, **k: called.append(1))
     result = runner.invoke(app_mod.app, ["train", "AAPL", "--config", str(tmp_path / "nope.yaml")])
@@ -1222,7 +1234,7 @@ def test_train_on_insufficient_history_reports_cleanly(monkeypatch, tmp_path):
 
 
 def test_backtest_with_zero_windows_reports_cleanly(monkeypatch):
-    """PYQ-156: `--windows 0` reaches `aggregate_metrics([])`, which used to raise a
+    """`--windows 0` reaches `aggregate_metrics([])`, which used to raise a
     bare ZeroDivisionError -- not in EXPECTED_FAILURES, so it leaked a traceback.
     aggregate_metrics() now raises ValueError itself on an empty list; simulate
     what walk_forward_backtest(n_windows=0) drives it to raise."""
@@ -1239,7 +1251,7 @@ def test_backtest_with_zero_windows_reports_cleanly(monkeypatch):
     assert "Traceback" not in result.output
 
 
-# --- PYQ-263: `pyquant doctor` ------------------------------------------------
+# --- `pyquant doctor` ------------------------------------------------
 
 
 def _bundle(checkpoint_dir, name, features, *, data_cfg=None, target="Close"):
@@ -1299,9 +1311,9 @@ def test_doctor_reports_key_presence_without_ever_printing_a_value(monkeypatch, 
 def test_doctor_exits_non_zero_when_a_bundles_schema_can_no_longer_be_satisfied(
     monkeypatch, tmp_path
 ):
-    """The genuinely useful check (PYQ-263): a bundle trained with sentiment
-    cannot be served with sentiment switched off -- the PYQ-118 mismatch, found
-    by asking rather than by a forecast blowing up later."""
+    """The genuinely useful check: a bundle trained with sentiment cannot be
+    served with sentiment switched off -- a schema mismatch, found by asking
+    rather than by a forecast blowing up later."""
     _doctor_settings(monkeypatch, tmp_path, data__use_sentiment=False)
     _bundle(tmp_path / "checkpoints", "AAPL", ["RSI_14", "Sentiment", "HeadlineCount"])
 
@@ -1350,15 +1362,15 @@ def test_doctor_succeeds_with_no_bundles_at_all(monkeypatch, tmp_path):
 def test_full_cli_journey_across_every_command_and_both_output_formats(
     monkeypatch, tmp_path, sample_ohlcv_df
 ):
-    """PYQ-241: train -> forecast -> explain -> scan -> backtest -> cache list, using
+    """train -> forecast -> explain -> scan -> backtest -> cache list, using
     each command's *real* output as the next command's input, run once per --format.
 
     Every other CLI test in this file starts from a mocked mid-state (a fake
     Forecast, a fake TrainResult). That's the right tool for testing one command in
     isolation, but it cannot catch a write-side/read-side contract break -- a bundle
     `train` writes that `forecast` can't read, a field `explain` expects that `train`
-    stopped writing (PYQ-119 was exactly this class of bug, found by reasoning rather
-    than a test). Here only the network boundary (fetch_prices) and the
+    stopped writing (exactly this class of bug has been found before by reasoning
+    rather than a test). Here only the network boundary (fetch_prices) and the
     options-snapshot call are stubbed; everything else -- the bundle on disk, the
     dataset params, meta.json, the cache dir -- is the real thing, isolated to a temp
     PYQUANT_HOME.
@@ -1375,7 +1387,7 @@ def test_full_cli_journey_across_every_command_and_both_output_formats(
 
     monkeypatch.setattr(app_mod, "fetch_options_snapshot", lambda s: NoOptions())
 
-    # A real YAML experiment config (PYQ-209), not a mocked Settings object -- CLI
+    # A real YAML experiment config, not a mocked Settings object -- CLI
     # commands other than train/backtest have no settings-injection point at all,
     # so keeping the model/encoder tiny has to go through the same front door a
     # user would use.
@@ -1475,67 +1487,3 @@ def test_full_cli_journey_across_every_command_and_both_output_formats(
         else:
             assert "Cache dir" in result.stdout
 
-
-def test_keys_create_shows_the_raw_key_exactly_once(tmp_path, monkeypatch):
-    """PYQ-281's acceptance criterion: `pyquant keys create` issues a key whose
-    raw value is shown exactly once. Confirmed here by checking it's present in
-    `create`'s own output and, separately, that `keys list` never prints it."""
-    monkeypatch.setenv("PYQUANT_API_KEYS_DB", str(tmp_path / "api_keys.db"))
-
-    created = runner.invoke(app_mod.app, ["keys", "create", "--name", "ci-bot"])
-    assert created.exit_code == 0, created.output
-    assert "pq_live_" in created.stdout
-
-    raw_key = next(line.strip() for line in created.stdout.splitlines() if "pq_live_" in line)
-
-    listed = runner.invoke(app_mod.app, ["keys", "list"])
-    assert listed.exit_code == 0, listed.output
-    assert raw_key not in listed.stdout
-    assert "ci-bot" in listed.stdout
-
-
-def test_keys_create_json_output_includes_the_raw_key(tmp_path, monkeypatch):
-    monkeypatch.setenv("PYQUANT_API_KEYS_DB", str(tmp_path / "api_keys.db"))
-    result = runner.invoke(
-        app_mod.app,
-        ["--format", "json", "keys", "create", "--name", "ci-bot", "--scopes", "read,train"],
-    )
-    assert result.exit_code == 0, result.output
-    data = json.loads(result.stdout)
-    assert data["key"].startswith("pq_live_")
-    assert sorted(data["scopes"]) == ["read", "train"]
-
-
-def test_keys_create_rejects_an_unknown_scope(tmp_path, monkeypatch):
-    monkeypatch.setenv("PYQUANT_API_KEYS_DB", str(tmp_path / "api_keys.db"))
-    result = runner.invoke(app_mod.app, ["keys", "create", "--name", "ci-bot", "--scopes", "admin"])
-    assert result.exit_code != 0
-    assert "scope" in result.output.lower()
-
-
-def test_keys_revoke_rejects_the_key_on_a_second_authenticate(tmp_path, monkeypatch):
-    monkeypatch.setenv("PYQUANT_API_KEYS_DB", str(tmp_path / "api_keys.db"))
-    from pyquant.api import keystore
-
-    db_path = keystore.resolve_db_path()
-    raw_key, record = keystore.create_key(db_path, "ci-bot", ["read"])
-    assert keystore.authenticate(db_path, raw_key) is not None
-
-    result = runner.invoke(app_mod.app, ["keys", "revoke", record.id])
-    assert result.exit_code == 0, result.output
-    assert "Revoked" in result.stdout
-    assert keystore.authenticate(db_path, raw_key) is None
-
-
-def test_keys_revoke_reports_a_missing_id_without_erroring(tmp_path, monkeypatch):
-    monkeypatch.setenv("PYQUANT_API_KEYS_DB", str(tmp_path / "api_keys.db"))
-    result = runner.invoke(app_mod.app, ["keys", "revoke", "does-not-exist"])
-    assert result.exit_code == 0, result.output
-    assert "No active key" in result.stdout
-
-
-def test_keys_list_with_no_keys_yet_is_not_an_error(tmp_path, monkeypatch):
-    monkeypatch.setenv("PYQUANT_API_KEYS_DB", str(tmp_path / "api_keys.db"))
-    result = runner.invoke(app_mod.app, ["keys", "list"])
-    assert result.exit_code == 0, result.output
-    assert "No API keys" in result.stdout

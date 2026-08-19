@@ -37,7 +37,7 @@ def test_fetch_sector_returns_handles_failure(monkeypatch):
 
 
 def test_fetch_sector_returns_parses_a_real_recorded_yf_download_payload(monkeypatch):
-    """PYQ-243: drives the real fetch_sector_returns() parsing (the (field, ticker)
+    """Drives the real fetch_sector_returns() parsing (the (field, ticker)
     MultiIndex column selection, the SEC_ rename, the tz/dropna cleanup) from one
     real recorded yf.download() response instead of a hand-built MultiIndex frame.
     """

@@ -1,8 +1,8 @@
 """JSON-able serializers for the analysis/model dataclasses.
 
 Centralizes the numpy -> plain-Python conversion so machine-readable output
-(the CLI's ``--format json``, PYQ-212) and a future REST layer (PYQ-213) share
-exactly one place that knows how each domain object maps to JSON.
+(the CLI's ``--format json``) and a future REST layer share exactly one place
+that knows how each domain object maps to JSON.
 """
 
 from __future__ import annotations
@@ -27,8 +27,8 @@ def evaluation_to_dict(ev: EvaluationMetrics) -> dict[str, Any]:
     """Serialize evaluation metrics, keeping every rate next to its sample size.
 
     ``n_samples``/``n_points``/``effective_n_samples`` are included deliberately:
-    PYQ-117 showed a rate reported without its denominator is unreadable, since
-    "100% directional accuracy" turned out to mean five points.
+    a rate reported without its denominator is unreadable, since "100%
+    directional accuracy" turned out to mean five points.
     """
     return {
         "model_mae": ev.model_mae,
@@ -38,20 +38,20 @@ def evaluation_to_dict(ev: EvaluationMetrics) -> dict[str, Any]:
         "calibration_coverage": ev.calibration_coverage,
         "quantile_exceedance": ev.quantile_exceedance,
         "pinball_losses": ev.pinball_losses,
-        # Proper scoring rule + width-aware interval score (PYQ-252). `pit` is
+        # Proper scoring rule + width-aware interval score. `pit` is
         # the raw per-point transform behind the calibration histogram, so a
         # consumer can render it without re-running the model. Values are
         # edge-clamped, not extrapolated into the tails -- an out-of-band
         # actual reads as exactly 0.1 or 0.9, not how far past the band it
-        # landed (PYQ-153, see pit_values()'s docstring).
+        # landed (see pit_values()'s docstring).
         "crps": ev.crps,
         "winkler_score": ev.winkler_score,
         "pit": list(ev.pit),
-        # The denominator behind every rate above (PYQ-117).
+        # The denominator behind every rate above.
         "n_samples": ev.n_samples,
         "n_points": ev.n_points,
         "effective_n_samples": ev.effective_n_samples,
-        # The profile every field above is a mean over h=1..horizon of (PYQ-267).
+        # The profile every field above is a mean over h=1..horizon of.
         "per_horizon": [
             {
                 "step": step.step,
@@ -63,7 +63,7 @@ def evaluation_to_dict(ev: EvaluationMetrics) -> dict[str, Any]:
             }
             for step in ev.per_horizon
         ],
-        # MAE against every comparator beyond persistence (PYQ-275), plus which
+        # MAE against every comparator beyond persistence, plus which
         # one is hardest for the model to beat and skill against it.
         "baseline_maes": dict(ev.baseline_maes),
         "strongest_baseline": (
@@ -79,7 +79,7 @@ def forecast_to_dict(fc: Forecast) -> dict[str, Any]:
     """Serialize a quantile forecast, including the dates it is a forecast *for*.
 
     ``median`` and ``expected_return_pct`` are omitted rather than raising when
-    0.5 is not among the configured quantiles (PYQ-106).
+    0.5 is not among the configured quantiles.
     """
     out: dict[str, Any] = {
         "symbol": fc.symbol,
@@ -87,15 +87,15 @@ def forecast_to_dict(fc: Forecast) -> dict[str, Any]:
         "current_price": fc.current_price,
         "horizon": fc.horizon,
         # Which dates the predictions are for -- consumers should not have to
-        # re-derive a business-day calendar to find out (PYQ-115).
+        # re-derive a business-day calendar to find out.
         "forecast_dates": [d.date().isoformat() for d in fc.forecast_dates],
         "quantiles": list(fc.quantiles),
         "predictions": np.asarray(fc.predictions).tolist(),  # (horizon, n_quantiles)
-        # Non-zero means the raw band was non-monotonic and has been reordered
-        # (PYQ-124) -- a consumer should not have to guess whether that happened.
+        # Non-zero means the raw band was non-monotonic and has been reordered --
+        # a consumer should not have to guess whether that happened.
         "n_quantile_crossings": fc.n_quantile_crossings,
     }
-    # median / expected return need 0.5 configured (see PYQ-106); omit otherwise
+    # median / expected return need 0.5 configured; omit otherwise
     # rather than raise on the serialization path.
     if 0.5 in fc.quantiles:
         out["median"] = np.asarray(fc.median).tolist()
@@ -106,9 +106,9 @@ def forecast_to_dict(fc: Forecast) -> dict[str, Any]:
 def scan_row_to_dict(symbol: str, fc: Forecast) -> dict[str, Any]:
     """One `scan` comparison row for a successfully-forecast symbol.
 
-    The single implementation the CLI's `scan` command and the PYQ-261 API's
+    The single implementation the CLI's `scan` command and a future API's
     `/scan` route both call, so the two front-ends' `signal`/`band_width_pct`
-    cannot drift apart the way PYQ-119 found for config handling.
+    cannot drift apart the way config handling once did.
     """
     pct = fc.expected_return_pct()
     lo = fc.quantile_series(fc.quantiles[0])[-1]
@@ -136,7 +136,7 @@ def train_result_to_dict(tr: TrainResult) -> dict[str, Any]:
         "n_features": tr.n_features,
         "epochs_run": tr.epochs_run,
         "evaluation": evaluation_to_dict(tr.evaluation),
-        # Explicitly null, not omitted (PYQ-270): `train()` scores one held-out
+        # Explicitly null, not omitted: `train()` scores one held-out
         # validation split, not a multi-window walk-forward backtest, so there
         # is no per-window series to bootstrap a confidence interval from --
         # `skill_vs_baseline` above is a point estimate. Run `pyquant backtest`
@@ -151,10 +151,10 @@ def backtest_to_dict(br: BacktestResult) -> dict[str, Any]:
     The per-window list is not redundant with ``aggregated``: it is what lets a
     consumer see dispersion across origins rather than only the mean.
     """
-    # Moving-block bootstrap CIs across the walk-forward windows (PYQ-270); None
+    # Moving-block bootstrap CIs across the walk-forward windows; None
     # with fewer than two windows, rather than a fabricated zero-width interval.
     # `skill_ci` describes the per-window skill series, a different estimator
-    # from `aggregated.skill_vs_baseline`'s pooled ratio (PYQ-141) -- the two
+    # from `aggregated.skill_vs_baseline`'s pooled ratio -- the two
     # are not expected to agree.
     skill_ci = skill_confidence_interval(br.per_window)
     directional_ci = directional_accuracy_confidence_interval(br.per_window)
@@ -164,11 +164,11 @@ def backtest_to_dict(br: BacktestResult) -> dict[str, Any]:
         "aggregated": evaluation_to_dict(br.aggregated),
         "per_window": [evaluation_to_dict(w) for w in br.per_window],
         # Window identity, in `per_window` order -- what lets `compare_backtests`
-        # (PYQ-266) verify two backtests were scored on the same windows.
+        # verify two backtests were scored on the same windows.
         "origins": list(br.origins),
         "skill_ci": list(skill_ci) if skill_ci is not None else None,
         "directional_accuracy_ci": list(directional_ci) if directional_ci is not None else None,
-        # Always False today (PYQ-149): signals/signal_returns_pct never carry a
+        # Always False today: signals/signal_returns_pct never carry a
         # conformal offset, so with calibration_days > 0 they diverge from what
         # a calibrated bundle's scan() would show. See BacktestResult's own
         # field docstring.
@@ -177,7 +177,7 @@ def backtest_to_dict(br: BacktestResult) -> dict[str, Any]:
 
 
 def seed_sweep_to_dict(sweep: SeedSweepResult) -> dict[str, Any]:
-    """Serialize a multi-seed backtest sweep (PYQ-265), per-seed results included.
+    """Serialize a multi-seed backtest sweep, per-seed results included.
 
     The per-seed list is retained, not just the summary: it is what lets a
     consumer re-derive anything the summary stats don't capture, or feed a
@@ -195,7 +195,7 @@ def seed_sweep_to_dict(sweep: SeedSweepResult) -> dict[str, Any]:
 
 
 def sweep_result_to_dict(result: SweepResult) -> dict[str, Any]:
-    """Serialize a multi-symbol, multi-arm sweep (PYQ-268), full cell matrix included.
+    """Serialize a multi-symbol, multi-arm sweep, full cell matrix included.
 
     A failing cell serializes as ``{"error": "..."}`` rather than a null or a
     zeroed-out result, so a consumer can tell "the model scored zero skill"
@@ -220,7 +220,7 @@ def sweep_result_to_dict(result: SweepResult) -> dict[str, Any]:
 
 
 def signal_evaluation_to_dict(ev: SignalEvaluation) -> dict[str, Any]:
-    """Serialize a PYQ-255 signal P&L evaluation."""
+    """Serialize a signal P&L evaluation."""
     return {
         "n_buy": ev.n_buy,
         "n_sell": ev.n_sell,
@@ -256,7 +256,6 @@ def interpretation_to_dict(interp: Interpretation, top: int | None = None) -> di
         "attention": np.asarray(interp.attention).tolist(),
         # None when the bundle predates evaluation being recorded. A consumer
         # should treat weights from a bundle with non-positive skill as a
-        # description of the model's attention, not of what moves the price
-        # (investigations.md#pyq-314).
+        # description of the model's attention, not of what moves the price.
         "bundle_skill": interp.bundle_skill,
     }

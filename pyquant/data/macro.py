@@ -23,7 +23,7 @@ class _FredSeriesSpec(NamedTuple):
 
     Values are indexed by their ALFRED ``realtime_start`` release date rather
     than the economic reference period. This is what made the value available
-    to a historical model row, including later revisions (PYQ-257).
+    to a historical model row, including later revisions.
     """
 
     column: str
@@ -46,12 +46,12 @@ def _fetch_vix(start: str | None, end: str | None, period: str) -> pd.Series | N
         tkr = yf.Ticker("^VIX")
         # Honor an explicit range if *either* bound is given (yfinance accepts
         # start or end alone); only fall back to period when neither is set.
-        # Explicit, for the reason prices.AUTO_ADJUST records (PYQ-228). VIX is
+        # Explicit, for the reason prices.AUTO_ADJUST records. VIX is
         # an index and is never split/dividend adjusted, so the value is
         # unchanged either way -- but "unchanged either way" is a fact worth
         # pinning rather than a default worth inheriting.
         # `end` alone is not passed through with `start=None`: yfinance defaults
-        # a missing start to ~1 month before `end`, not the full period (PYQ-171).
+        # a missing start to ~1 month before `end`, not the full period.
         df = (
             tkr.history(
                 start=start or _period_start(period, anchor=end), end=end, auto_adjust=AUTO_ADJUST
@@ -94,7 +94,7 @@ def _vintage_series(releases: pd.DataFrame) -> pd.Series:
     releases["realtime_start"] = pd.to_datetime(releases["realtime_start"]).dt.normalize()
     # FRED encodes a missing observation as "."; fredapi turns that into NaT, not
     # NaN, so `float(value)` raised TypeError and one market holiday took the
-    # whole series down -- then graceful degradation hid the loss (PYQ-139).
+    # whole series down -- then graceful degradation hid the loss.
     # Coerce and drop instead: a missing observation is simply not a release.
     releases["value"] = pd.to_numeric(releases["value"], errors="coerce")
     releases = releases.dropna(subset=["value", "date", "realtime_start"])
@@ -138,7 +138,7 @@ def _period_to_offset(period: str) -> pd.DateOffset:
 def _vintage_windows(start: str | None, end: str | None, period: str) -> list[tuple[str, str]]:
     """Bounded, chunked ``(realtime_start, realtime_end)`` pairs to request.
 
-    Two live failures came from leaving this unset (PYQ-139). With no explicit
+    Two live failures came from leaving this unset. With no explicit
     range fredapi defaults to FRED's full real-time span, 1776-07-04 to
     9999-12-31, and FRED rejects that twice over: *"There are 3085 vintage dates
     ... exceeds the maximum number of vintage dates allowed (2000)"* for a daily
@@ -151,7 +151,7 @@ def _vintage_windows(start: str | None, end: str | None, period: str) -> list[tu
     # FRED's "today" is its own, US-based one, and it rejects any realtime_end
     # past it. A caller in a timezone ahead of the US is simply on a later
     # calendar day, so `pd.Timestamp.today()` asked for tomorrow and lost the
-    # most recent chunk to a Bad Request (PYQ-139). Model the cause -- the
+    # most recent chunk to a Bad Request. Model the cause -- the
     # publisher's clock -- rather than subtracting a fudge day.
     today = pd.Timestamp.now(tz="America/New_York").normalize().tz_localize(None)
     last = min(pd.Timestamp(end).normalize(), today) if end else today
@@ -190,7 +190,7 @@ def _fetch_fred(
 
     # Fetch each series independently: a single failing/rate-limited series
     # (e.g. CPIAUCSL) must not discard the ones that already succeeded
-    # (PYQ-110, same bug shape as PYQ-104), matching _fetch_vix's degrade-and-
+    # matching _fetch_vix's degrade-and-
     # continue pattern. Chunk failures degrade the same way, per chunk, so one
     # bad window costs a gap rather than the whole series.
     cols = {}

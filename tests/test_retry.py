@@ -1,4 +1,4 @@
-"""Tests for the shared retry helper (PYQ-215, PYQ-151)."""
+"""Tests for the shared retry helper."""
 
 import pytest
 import requests
@@ -48,7 +48,7 @@ def test_with_retry_returns_immediately_on_success():
 
 
 def test_with_retry_redacts_query_string_secrets_from_the_warning_log(caplog):
-    """PYQ-150: a retryable failure's exception message can embed the full request
+    """A retryable failure's exception message can embed the full request
     URL (e.g. requests.HTTPError.__str__()); a query-string token/api_key must not
     reach the WARNING log, per CLAUDE.md's secrets non-negotiable."""
     calls = {"n": 0}
@@ -76,7 +76,7 @@ def test_redact_handles_api_key_and_is_case_insensitive():
 
 @pytest.mark.parametrize("status", [401, 404])
 def test_with_retry_does_not_retry_non_retryable_4xx(status):
-    """PYQ-151: a bad key (401) or unknown symbol (404) should fail on the first
+    """A bad key (401) or unknown symbol (404) should fail on the first
     attempt, not burn the whole retry budget before surfacing."""
     calls = {"n": 0}
 
@@ -112,7 +112,7 @@ def test_with_retry_still_retries_5xx_429_and_connection_failures(make_exc):
 
 
 def test_with_retry_adds_jitter_to_the_backoff_delay(monkeypatch):
-    """PYQ-151: fixed exponential backoff makes concurrent callers (e.g. the
+    """Fixed exponential backoff makes concurrent callers (e.g. the
     API's threadpool) retry in lockstep; jitter should spread them out."""
     delays = []
     monkeypatch.setattr(retry, "_sleep", delays.append)

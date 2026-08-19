@@ -1,22 +1,20 @@
-"""PYQ-238: the pipeline-spanning invariants, asserted directly.
+"""The pipeline-spanning invariants, asserted directly.
 
 ``docs/invariants.md`` states the lesson from the third review pass: every one of six
-(now seven) look-ahead leaks (PYQ-101, 103, 115, 116, 123, 127, 129) was correct in each
-individual file and wrong across files. Each was then guarded by a regression test scoped
-to the file that broke -- which stops that exact recurrence but not the next member of the
-family. This module is the consolidated, structural form: one named test per invariant,
-built over a synthetic multi-symbol panel with deliberately unequal history, so the
-property is checked directly rather than inferred from a single historical bug.
+(now seven) look-ahead leaks was correct in each individual file and wrong across files.
+Each was then guarded by a regression test scoped to the file that broke -- which stops
+that exact recurrence but not the next member of the family. This module is the
+consolidated, structural form: one named test per invariant, built over a synthetic
+multi-symbol panel with deliberately unequal history, so the property is checked directly
+rather than inferred from a single historical bug.
 
 Every test here was verified, while it was being written, to actually fail against the
-pre-fix shape of the logic it guards -- not just pass against the current code, which is
-the trap PYQ-120's coverage gap illustrates (a test that cannot fail is worse than none).
-See the PYQ-238 resolution note in backlog/features.md for the specific verifications.
+pre-fix shape of the logic it guards -- not just pass against the current code (a test
+that cannot fail is worse than none).
 
-Numbering matches backlog/features.md#pyq-238's own list of 9 invariants; a couple are
-split across two test functions where the ticket's single invariant actually covers two
-independently-breakable mechanisms (same convention docs/invariants.md itself already uses
-for the leak family).
+A couple of invariants are split across two test functions where a single invariant
+actually covers two independently-breakable mechanisms (the same convention
+docs/invariants.md itself already uses for the leak family).
 """
 
 from __future__ import annotations
@@ -50,8 +48,8 @@ def unequal_history_panels(sample_ohlcv_df):
     """Two symbols on the same calendar, one much shorter than the other.
 
     LONG is the full 400-day synthetic history; SHORT is its last 90 days -- same
-    trading calendar, genuinely different start. This is the exact shape PYQ-116 got
-    wrong: a shorter symbol's whole series, including what should be its own
+    trading calendar, genuinely different start. This is the exact shape that once
+    went wrong: a shorter symbol's whole series, including what should be its own
     validation window, fell inside the pooled training slice.
     """
     long_panel = add_technical_indicators(sample_ohlcv_df).dropna()
@@ -75,7 +73,7 @@ def invariants_settings(tmp_path, settings):
 def test_a_publication_lagged_source_never_appears_before_its_own_release_date(
     monkeypatch, sample_ohlcv_df, invariants_settings
 ):
-    """Invariant 1, PYQ-101 shape: a joined source's value at row t must have been
+    """Invariant 1: a joined source's value at row t must have been
     knowable at or before t. A macro-style series releases every 7th day, and its
     value at each release *is* that release day's own ordinal -- so "the value seen
     at row t exceeds t's own ordinal" is a direct, generic leak detector that does
@@ -102,7 +100,7 @@ def test_a_publication_lagged_source_never_appears_before_its_own_release_date(
 def test_a_late_starting_source_drops_leading_rows_instead_of_backfilling(
     monkeypatch, sample_ohlcv_df, invariants_settings
 ):
-    """Invariant 1, PYQ-123 shape: a source with no data before day N must not leak
+    """Invariant 1: a source with no data before day N must not leak
     its first value backwards onto the rows before day N -- those rows must be
     absent from the panel entirely, never filled from a later observation.
     """
@@ -127,7 +125,7 @@ def test_a_late_starting_source_drops_leading_rows_instead_of_backfilling(
 def test_a_post_close_headline_never_lands_on_a_session_it_could_not_trade_on(
     monkeypatch, sample_ohlcv_df, invariants_settings
 ):
-    """Invariant 1, PYQ-129 shape: a headline published after the exchange close must
+    """Invariant 1: a headline published after the exchange close must
     land on the *next* session's row, never the session that already closed before
     it existed. Exercises the real fetch_sentiment -> session_date -> align_to_sessions
     chain (only the network call and the FinBERT model are stubbed), not a
@@ -179,11 +177,11 @@ def test_a_post_close_headline_never_lands_on_a_session_it_could_not_trade_on(
 def test_indicator_warmup_rows_are_dropped_not_fabricated(
     monkeypatch, sample_ohlcv_df, invariants_settings
 ):
-    """Invariant 2, PYQ-103/132 shape: the panel's first surviving row must be
-    determined by whichever indicator's window is longest -- not hardcoded to
-    SMA_50 by name, since PYQ-121 and PYQ-132 both hid behind exactly that
-    hardcoding -- and no indicator may be a constant across the leading rows,
-    which is what a fabricated fill would look like.
+    """Invariant 2: the panel's first surviving row must be determined by
+    whichever indicator's window is longest -- not hardcoded to SMA_50 by
+    name, since two prior bugs both hid behind exactly that hardcoding -- and
+    no indicator may be a constant across the leading rows, which is what a
+    fabricated fill would look like.
     """
     raw = add_technical_indicators(sample_ohlcv_df)  # deliberately not dropna'd
     monkeypatch.setattr(ds_mod, "fetch_prices", lambda *a, **k: raw)
@@ -204,7 +202,7 @@ def test_indicator_warmup_rows_are_dropped_not_fabricated(
 def test_prediction_decoder_starts_after_and_encoder_ends_on_the_last_observed_bar(
     monkeypatch, unequal_history_panels, invariants_settings
 ):
-    """Invariants 3 and 4, both PYQ-115: predict=True must decode strictly future
+    """Invariants 3 and 4: predict=True must decode strictly future
     timesteps (3), and the encoder feeding that decode must end exactly on the last
     real observation (4) -- stated as two checks because they can break
     independently: appending too many future rows would satisfy 3 while breaking 4.
@@ -232,7 +230,7 @@ def test_prediction_decoder_starts_after_and_encoder_ends_on_the_last_observed_b
 def test_pooled_symbols_share_one_calendar(
     monkeypatch, unequal_history_panels, invariants_settings
 ):
-    """Invariant 5, PYQ-116: the same calendar Date must map to the same time_idx for
+    """Invariant 5: the same calendar Date must map to the same time_idx for
     every pooled symbol, or a shared market shock lands at a different position per
     group and cross-sectional learning is impossible by construction.
     """
@@ -245,7 +243,7 @@ def test_pooled_symbols_share_one_calendar(
 def test_every_pooled_symbols_validation_window_is_strictly_after_the_training_cutoff(
     monkeypatch, unequal_history_panels, invariants_settings
 ):
-    """Invariant 6, PYQ-116/117: true for *every* group, including the shortest --
+    """Invariant 6: true for *every* group, including the shortest --
     with per-position (not per-date) indices, SHORT's entire series used to sit
     inside the training slice, corrupting val_loss, EarlyStopping and checkpoint
     selection. "True on average" or "true for the longest symbol" is not the claim.
@@ -269,7 +267,7 @@ def test_every_pooled_symbols_validation_window_is_strictly_after_the_training_c
 def test_walk_forward_origins_evaluate_disjoint_windows_starting_at_cutoff_plus_one(
     unequal_history_panels, invariants_settings
 ):
-    """Invariant 7, PYQ-127: each rolling origin must decode its own out-of-sample
+    """Invariant 7: each rolling origin must decode its own out-of-sample
     window. Before the fix, every origin evaluated the identical final window
     because predict=True always anchors to the frame's last horizon steps.
     """
@@ -295,7 +293,7 @@ def test_walk_forward_origins_evaluate_disjoint_windows_starting_at_cutoff_plus_
 def test_forecast_dates_are_the_same_set_in_the_object_json_and_chart(
     monkeypatch, unequal_history_panels, invariants_settings
 ):
-    """Invariant 8, PYQ-115/130: the table, the JSON payload, the chart and the
+    """Invariant 8: the table, the JSON payload, the chart and the
     appended prediction rows must all be labelled with the same dates -- four
     consumers that used to derive "which days is this for" independently. The chart
     is exercised for real (matplotlib's Agg backend, no display) with a spy on the
@@ -342,7 +340,7 @@ def test_forecast_dates_are_the_same_set_in_the_object_json_and_chart(
 
 
 def test_forecast_band_is_monotone_even_when_the_model_output_is_crossed():
-    """Invariant 9, PYQ-124: QuantileLoss does not enforce monotonicity pointwise, so
+    """Invariant 9: QuantileLoss does not enforce monotonicity pointwise, so
     a p90 can land below a p10. No Forecast may exist in that state however it was
     built -- scan's "whole band on one side of zero" guard would otherwise be able
     to read an inverted band as a confident BUY.

@@ -1,18 +1,18 @@
-"""Pluggable OHLCV price providers (PYQ-258, the concrete half of PYQ-214).
+"""Pluggable OHLCV price providers.
 
 yfinance is currently the sole source of OHLCV **and** VIX **and** sector ETFs
 **and** options -- four of the project's data sources behind one unofficial,
 unversioned, ToS-ambiguous scraper of Yahoo's internal endpoints. Every
 enrichment degrades gracefully except the one everything else depends on: if
-prices fail, nothing works. PYQ-228 records the concrete harm already done
-(a silent 0.2 -> 1.4 major jump, and an `auto_adjust` default that flipped
-mid-series and changes every price level).
+prices fail, nothing works. The concrete harm already done: a silent 0.2 -> 1.4
+major jump, and an `auto_adjust` default that flipped mid-series and changes
+every price level.
 
 Two properties matter more than which vendor is picked:
 
 1. **An interface**, so switching is a config change rather than a rewrite.
-2. **An explicit adjustment convention**, since PYQ-228 showed it was previously
-   decided by whichever version resolved.
+2. **An explicit adjustment convention**, since that harm showed it was
+   previously decided by whichever version resolved.
 
 Every provider must return the same thing: a tz-naive, date-indexed frame with
 exactly ``Open/High/Low/Close/Volume`` as floats, ascending by date, and
@@ -124,8 +124,8 @@ class YFinanceProvider:
         # passing just start (e.g. "everything since IPO") isn't silently ignored.
         # `end` alone is *not* passed through with `start=None` -- empirically,
         # yfinance's own default for a missing start is ~1 month before `end`,
-        # not "everything up to end" (PYQ-171), which silently truncated any
-        # end-only call (e.g. PYQ-284's --as-of) to a sliver of the configured
+        # not "everything up to end", which silently truncated any
+        # end-only call (e.g. an --as-of run) to a sliver of the configured
         # period. Compute the period-based start explicitly instead.
         def _load() -> pd.DataFrame:
             if start or end:
@@ -134,7 +134,7 @@ class YFinanceProvider:
             return ticker.history(period=period, auto_adjust=AUTO_ADJUST)
 
         # A transient hiccup here otherwise hard-fails the whole panel build;
-        # retry a couple of times before giving up (PYQ-215).
+        # retry a couple of times before giving up.
         df = with_retry(_load, description=f"fetch_prices({symbol})")
         if df is None or df.empty:
             raise ValueError(f"No price data found for {symbol!r}")
@@ -148,10 +148,10 @@ class TiingoProvider:
     tier, too tight even for development) and over Polygon/EODHD (paid only).
     Tiingo's free tier covers enough symbols and history to be a genuine
     fallback, and unlike yfinance it is an API the operator has agreed terms for
-    -- which is the point PYQ-320 makes about serving anything publicly.
+    -- which matters for anything serving publicly.
 
     ``adjClose``/``adjOpen``/... are requested so the adjustment convention
-    matches ``prices.AUTO_ADJUST`` rather than differing per provider (PYQ-228).
+    matches ``prices.AUTO_ADJUST`` rather than differing per provider.
     """
 
     name = "tiingo"

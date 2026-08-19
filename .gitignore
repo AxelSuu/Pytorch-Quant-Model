@@ -15,16 +15,11 @@ checkpoints/*
 # Secrets
 .env
 
-# API key store (PYQ-281): only key hashes, never raw values, but still a
-# local runtime artifact rather than something to check in -- same disposition
-# as checkpoints/ and .cache/ below.
-data/api_keys.db
-
 # Tooling caches
 .ruff_cache/
 .pytest_cache/
 .mypy_cache/
-# Coverage artifacts (PYQ-230 measures coverage; the data file is rebuildable).
+# Coverage artifacts are rebuildable.
 .coverage
 .coverage.*
 htmlcov/
@@ -32,10 +27,6 @@ htmlcov/
 # Local data panel cache (pyquant.data.cache) -- rebuildable, not reproducible
 # storage; pinned datasets live under here too but are meant to be local-only.
 .cache/
-
-# Rendered documentation (PYQ-232); the sources are checked in, the build is not.
-docs/_build/
-docs/api/_generated/
 
 # Generated chart exports
 exports/
@@ -54,7 +45,6 @@ env/
 # Logs
 *.log
 
-backlog_adds.md
 review.md
 systems_research.md
 

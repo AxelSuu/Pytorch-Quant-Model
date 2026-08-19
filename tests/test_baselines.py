@@ -1,4 +1,4 @@
-"""Tests for analysis/baselines.py: comparators beyond persistence (PYQ-275)."""
+"""Tests for analysis/baselines.py: comparators beyond persistence."""
 
 import numpy as np
 import pytest

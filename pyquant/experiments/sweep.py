@@ -1,15 +1,11 @@
-"""The multi-symbol, multi-configuration sweep runner (PYQ-268).
+"""The multi-symbol, multi-configuration sweep runner.
 
 Repeats a walk-forward backtest across every (symbol, arm) cell of a matrix and
-returns a tidy result set -- the instrument the project's own
-``backlog/README.md`` ``## Now`` list has named as the prerequisite for three
-pending repeats (PYQ-247's target comparison, investigations.md#pyq-315's
-pooling result, #pyq-316's feature ablation) across two review passes without
-it existing.
+returns a tidy result set.
 
-Explicitly *not* in scope: running any of those repeats. This module delivers
-the instrument; the results those runs would produce are separate, later work,
-and what investigations.md#pyq-322's decision rule consumes once they exist.
+Explicitly *not* in scope: running any pooling/ablation/target-comparison
+repeats. This module delivers the instrument; the results those runs would
+produce are separate, later work.
 
 Calls into ``models.tft.walk_forward_backtest`` (the only Lightning-touching
 dependency) rather than reimplementing it, but does not itself import torch,
@@ -115,7 +111,7 @@ class SweepCell:
 
 @dataclass
 class SweepResult:
-    """The full symbol x arm cell matrix from one sweep (PYQ-268).
+    """The full symbol x arm cell matrix from one sweep.
 
     "Helped 11 of 15 symbols" and "mean skill +0.3%" answer different
     questions, and only the pair is honest -- both ``helped_summary`` and
@@ -157,7 +153,7 @@ class SweepResult:
     def paired_comparison(
         self, symbol: str, base_arm: str, other_arm: str
     ) -> PairedComparison | None:
-        """A window-paired comparison for one symbol between two arms (PYQ-266).
+        """A window-paired comparison for one symbol between two arms.
 
         None if either cell failed, or if their windows don't verifiably align
         (an override changed the window geometry between arms) -- refusing to

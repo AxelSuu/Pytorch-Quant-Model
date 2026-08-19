@@ -22,7 +22,7 @@ def _utc(year, month, day, hour):
 
 def test_finbert_retries_after_transient_load_failure(monkeypatch):
     """A transient pipeline-construction failure must not permanently poison the
-    cache (PYQ-114): a later call in the same process should retry and succeed."""
+    cache: a later call in the same process should retry and succeed."""
     calls = {"n": 0}
 
     def flaky_pipeline(*a, **k):
@@ -44,7 +44,7 @@ def test_finbert_retries_after_transient_load_failure(monkeypatch):
 def test_score_headlines_maps_finbert_pipeline_output_offline(monkeypatch):
     """Cover the real _finbert() -> score_headlines -> _signed_score path with a
     recorded FinBERT-shaped pipeline output, so the label mapping/aggregation has
-    coverage without a model download (PYQ-308). Only the pipeline construction
+    coverage without a model download. Only the pipeline construction
     itself (the HF model download) stays uncovered -- by decision, it degrades
     gracefully rather than warranting a slow CI job."""
     # Mirrors transformers pipeline("text-classification", top_k=None): one list
@@ -88,7 +88,7 @@ def test_fetch_sentiment_without_key_is_empty():
 
 
 def test_fetch_news_recovers_from_transient_failure(monkeypatch):
-    """A single transient Finnhub request failure must be retried (PYQ-215)."""
+    """A single transient Finnhub request failure must be retried."""
     from pyquant.data import retry
 
     monkeypatch.setattr(retry, "_sleep", lambda _s: None)
@@ -114,7 +114,7 @@ def test_fetch_news_recovers_from_transient_failure(monkeypatch):
 
 
 def test_fetch_news_sends_the_api_key_as_a_header_not_a_query_param(monkeypatch):
-    """PYQ-150: a query-string token reaches HTTPError.__str__() (the full request
+    """A query-string token reaches HTTPError.__str__() (the full request
     URL) and therefore with_retry's WARNING log on every retryable failure."""
     seen = {}
 
@@ -186,7 +186,7 @@ def test_fetch_sentiment_ignores_one_malformed_article(monkeypatch, caplog):
     assert any("malformed" in msg.lower() or "datetime" in msg.lower() for msg in caplog.messages)
 
 
-# --- PYQ-129: post-close news belongs to the *next* session -------------------
+# --- post-close news belongs to the *next* session -------------------
 
 
 def test_post_close_headline_is_assigned_to_the_next_session(monkeypatch):
@@ -195,7 +195,7 @@ def test_post_close_headline_is_assigned_to_the_next_session(monkeypatch):
     A US session closes at 16:00 ET (20:00/21:00 UTC), so bucketing by UTC
     calendar date attaches the last 3-4 hours of every UTC day -- the slice
     that holds post-close earnings releases -- to a row whose target is that
-    day's close. Same class of leak as PYQ-101 (PYQ-129).
+    day's close.
     """
     monkeypatch.setattr(sentiment, "_finbert", lambda: object())
     articles = [
@@ -213,7 +213,9 @@ def test_post_close_headline_is_assigned_to_the_next_session(monkeypatch):
 
 
 def test_fetch_sentiment_raises_no_deprecation_warning(monkeypatch):
-    """utcfromtimestamp is deprecated in 3.12 and PYQ-108's filter hides it."""
+    """utcfromtimestamp is deprecated in 3.12, and pytest's own filterwarnings
+    config ignores DeprecationWarning globally -- override that here to catch
+    a regression directly."""
     monkeypatch.setattr(sentiment, "_finbert", lambda: object())
     monkeypatch.setattr(
         sentiment,
@@ -227,7 +229,7 @@ def test_fetch_sentiment_raises_no_deprecation_warning(monkeypatch):
         sentiment.fetch_sentiment(api_key="dummy", symbol="AAPL")
 
 
-# --- PYQ-129: aligning the daily series onto real trading sessions ------------
+# --- aligning the daily series onto real trading sessions ------------
 
 
 def test_align_to_sessions_rolls_non_trading_dates_onto_the_next_session():
@@ -270,7 +272,7 @@ def test_align_to_sessions_drops_news_after_the_last_session():
 
 
 def test_fetch_news_parses_a_real_recorded_finnhub_payload(monkeypatch):
-    """PYQ-243: drives the real fetch_news() JSON parsing from one real recorded
+    """Drives the real fetch_news() JSON parsing from one real recorded
     Finnhub response (headline/summary/url/image text replaced with placeholders
     before being checked in -- the contract is the response *shape*, not the
     copyrighted article text) instead of the hand-built ``[{"headline": "x", ...}]``
@@ -320,15 +322,15 @@ def test_fetch_sentiment_scores_a_real_recorded_finnhub_payload_end_to_end(monke
     assert out["HeadlineCount"].sum() == len(real_articles)
 
 
-# --- PYQ-140: the vendor honours a request nominally but truncates the reply -
+# --- the vendor honours a request nominally but truncates the reply -
 
 
 def test_fetch_sentiment_recorded_payload_reproduces_pyq_140s_truncation(monkeypatch):
-    """Finnhub's free tier was measured (live, across several `from` values --
-    see bugs.md#pyq-140) to always return roughly the same ~6-day recent slice,
-    regardless of how far back the request asks. This test does not re-probe
-    that live behaviour; `finnhub_news_aapl.json` (recorded for an ordinary
-    7-day request, PYQ-243) happens to already carry that same real shape --
+    """Finnhub's free tier was measured (live, across several `from` values) to
+    always return roughly the same ~6-day recent slice, regardless of how far
+    back the request asks. This test does not re-probe that live behaviour;
+    `finnhub_news_aapl.json` (recorded for an ordinary 7-day request) happens
+    to already carry that same real shape --
     247 articles across exactly 6 distinct days -- so it doubles as a genuine,
     non-synthetic instance of it. Feeding it through `fetch_sentiment` with a
     multi-year `start` reproduces what a real 5y-period panel build actually
@@ -351,7 +353,7 @@ def test_fetch_sentiment_recorded_payload_reproduces_pyq_140s_truncation(monkeyp
     monkeypatch.setattr(sentiment, "_finbert", lambda: object())
     monkeypatch.setattr(sentiment, "score_headlines", lambda hs: [0.0] * len(hs))
 
-    start, end = "2021-07-27", "2026-07-27"  # a ~5y request, PYQ-140's own scale
+    start, end = "2021-07-27", "2026-07-27"  # a ~5y request
     out = sentiment.fetch_sentiment("key", "AAPL", start=start, end=end)
 
     # fetch_sentiment() itself only ever returns rows that have news -- confirm
@@ -363,13 +365,13 @@ def test_fetch_sentiment_recorded_payload_reproduces_pyq_140s_truncation(monkeyp
     sessions = pd.bdate_range(start, end)
     aligned = sentiment.align_to_sessions(out, sessions)
     coverage = aligned["HeadlineCount"].notna().mean()
-    # PYQ-140 measured ~0.3% coverage at DataConfig's real 5y default; this
+    # ~0.3% coverage was measured at DataConfig's real 5y default; this
     # smaller synthetic session count (~1300 business days vs. a real panel's
     # already-indicator-trimmed one) should land in the same neighbourhood --
     # loosely bounded so the test isn't pinned to the exact historical figure,
     # but tight enough to catch "no longer structurally sparse" as a failure.
     assert coverage < 0.01, f"coverage {coverage:.1%} is no longer ~structural-zero"
-    # Sessions with no news are NaN, not silently 0 -- PYQ-140's mechanism
+    # Sessions with no news are NaN, not silently 0 -- the sparsity above
     # depends on that distinction (see align_to_sessions's own docstring).
     assert aligned["HeadlineCount"].isna().sum() > 0
     assert not (aligned["HeadlineCount"].fillna(0) < 0).any()

@@ -59,7 +59,7 @@ def test_log_returns_to_prices_compounds_a_single_path_exactly():
 
 
 def test_log_return_quantile_band_does_not_reproduce_old_naive_cumsum_band():
-    """PYQ-142: naively cumsum-ing each quantile column independently (the old
+    """Naively cumsum-ing each quantile column independently (the old
     behavior) overstates the h-step band width by ~sqrt(h). The fixed
     reconstruction must not reproduce that band."""
     quantiles = [0.1, 0.5, 0.9]
@@ -73,7 +73,7 @@ def test_log_return_quantile_band_does_not_reproduce_old_naive_cumsum_band():
 
     fixed_p90_pct = (band[-1, -1] - 100.0) / 100.0
     naive_p90_pct = (naive[-1, -1] - 100.0) / 100.0
-    # The naive band is the ~sqrt(h) too-wide one the ticket measured.
+    # The naive band is the ~sqrt(h) too-wide one.
     assert naive_p90_pct > fixed_p90_pct * 1.5
 
 
@@ -98,11 +98,11 @@ def test_log_return_quantile_band_matches_analytic_iid_normal_quantiles():
 
 
 def test_log_return_quantile_band_achieves_close_to_nominal_coverage():
-    """Monte Carlo coverage check (PYQ-142 acceptance criterion): simulate iid
-    per-step normal log-returns, build the p10-p90 band from the true per-step
-    quantiles, and confirm empirical h-step coverage is close to the nominal
-    80%, unlike the naive cumsum band (which the ticket measured at up to
-    ~2.2x too wide, i.e. badly over-covering)."""
+    """Monte Carlo coverage check: simulate iid per-step normal log-returns,
+    build the p10-p90 band from the true per-step quantiles, and confirm
+    empirical h-step coverage is close to the nominal 80%, unlike the naive
+    cumsum band (which can run up to ~2.2x too wide, i.e. badly
+    over-covering)."""
     rng = np.random.default_rng(0)
     quantiles = [0.1, 0.5, 0.9]
     horizon, sigma, n_sims = 5, 0.02, 20000
@@ -178,7 +178,7 @@ def test_generate_forecast_forwards_pin_to_build_panel(monkeypatch, sample_ohlcv
 
 
 def test_generate_forecast_forwards_end_to_build_panel(monkeypatch, sample_ohlcv_df):
-    """PYQ-284: `end` is what lets a caller simulate forecasting as of a past date --
+    """`end` is what lets a caller simulate forecasting as of a past date --
     it must reach build_panel verbatim, with no shifting applied here."""
     from pyquant.data.prices import add_technical_indicators
 
@@ -202,7 +202,7 @@ def test_generate_forecast_forwards_end_to_build_panel(monkeypatch, sample_ohlcv
     assert received["end"] == "2026-07-29"
 
 
-# --- PYQ-115: the forecast must be labelled with the dates it is actually for --
+# --- the forecast must be labelled with the dates it is actually for --
 
 
 def test_forecast_dates_are_the_business_days_after_the_last_observed_bar():
@@ -222,7 +222,7 @@ def test_forecast_dates_match_the_rows_appended_for_prediction():
     pd.testing.assert_index_equal(pd.DatetimeIndex(fc.forecast_dates), expected)
 
 
-# --- PYQ-119: forecasting must use the config the bundle was trained with ----
+# --- forecasting must use the config the bundle was trained with ----
 
 
 def test_generate_forecast_rebuilds_the_panel_with_the_bundles_recorded_config(

@@ -21,7 +21,7 @@ def log_returns_to_prices(log_returns: np.ndarray, last_close: float) -> np.ndar
     a `(horizon, n_quantiles)` array of quantile columns -- that treats each
     quantile as if it were its own path realizing that same marginal quantile at
     every step, which is a different (and wrong) object; see
-    `log_return_quantiles_to_price_band` and PYQ-142.
+    `log_return_quantiles_to_price_band`.
     """
     return float(last_close) * np.exp(np.cumsum(np.asarray(log_returns, dtype=float), axis=0))
 
@@ -33,11 +33,11 @@ def log_return_quantiles_to_price_band(
 
     `log_return_quantiles` is `(horizon, n_quantiles)`: one quantile forecast per
     decoder step, e.g. from `predict_quantiles`. Naively cumsum-ing each quantile
-    column independently (what this project did before PYQ-142) computes the path
+    column independently (what this project did previously) computes the path
     where every step *simultaneously* realizes its own marginal quantile -- an
     event that requires increasingly strong correlation across steps to occur at
     all, and overstates the true h-step quantile's width by ~sqrt(h) under an iid
-    assumption (PYQ-142's 400k-path simulation).
+    assumption (confirmed by a 400k-path simulation).
 
     This instead: compounds the median path via cumsum (exact for a
     deterministic center under the market-standard assumption that log-returns
@@ -50,10 +50,10 @@ def log_return_quantiles_to_price_band(
     exactly to the analytic `sqrt(h)` scaling of a sum of iid variables.
 
     This is an explicit, documented distributional assumption (independence
-    across horizon steps), not a property the model asserts -- see PYQ-142's
-    "(a) retrain on cumulative targets vs (b) an explicit assumption" framing,
-    which chose (b) as the non-invalidating fix. If a conformal offset
-    (PYQ-248) has already been applied to `log_return_quantiles`, its effect on
+    across horizon steps), not a property the model asserts -- the choice was
+    between (a) retraining on cumulative targets or (b) an explicit
+    assumption, and (b) was chosen as the non-invalidating fix. If a conformal
+    offset has already been applied to `log_return_quantiles`, its effect on
     each step's deviation from the median flows through this formula like any
     other per-step correction, so the two compose without special-casing.
     """
@@ -91,20 +91,20 @@ class Forecast:
     history: pd.Series  # recent close history (date-indexed)
     # Set by __post_init__: how many points had to be reordered to make the band
     # monotonic. Non-zero means the model produced a degenerate band and what is
-    # displayed is a repair of it -- worth surfacing rather than hiding (PYQ-124).
+    # displayed is a repair of it -- worth surfacing rather than hiding.
     n_quantile_crossings: int = 0
 
     def __post_init__(self) -> None:
         """Guarantee a monotonic band, and record whether one had to be imposed.
 
         QuantileLoss does not enforce monotonicity pointwise, so a p90 can land
-        below a p10; PYQ-216 added detection but nothing acted on it. Every
-        consumer -- the forecast table, the fan charts, `scan`'s "is the whole
-        band on one side of zero" guard -- assumes monotonic input and misbehaves
-        quietly without it (`scan` could read an *inverted* band as a confident
-        BUY). Enforcing the invariant here rather than in generate_forecast()
-        means no Forecast can exist in a crossed state, however it was built --
-        including from the planned API layer (PYQ-124).
+        below a p10. Every consumer -- the forecast table, the fan charts,
+        `scan`'s "is the whole band on one side of zero" guard -- assumes
+        monotonic input and misbehaves quietly without it (`scan` could read
+        an *inverted* band as a confident BUY). Enforcing the invariant here
+        rather than in generate_forecast() means no Forecast can exist in a
+        crossed state, however it was built -- including from the planned API
+        layer.
         """
         predictions = np.asarray(self.predictions, dtype=float)
         self.n_quantile_crossings = warn_on_quantile_crossing(predictions, self.quantiles)
@@ -119,8 +119,7 @@ class Forecast:
         """The dates each forecast step is for -- the business days after ``last_date``.
 
         Derived from the same helper that appends the model's prediction rows, so
-        the table, charts and JSON cannot drift from what was actually decoded
-        (PYQ-115).
+        the table, charts and JSON cannot drift from what was actually decoded.
         """
         return future_business_dates(self.last_date, self.horizon)
 
@@ -169,16 +168,15 @@ def generate_forecast(
 
     ``pin`` replays a reproducible dataset snapshot instead of live data
     (see pyquant.data.cache) -- useful for re-running a past experiment.
-    ``end`` truncates the panel to simulate forecasting as of a past date
-    (PYQ-284); forwarded to ``build_panel`` verbatim, with no shifting applied
-    here -- see PYQ-284's ticket for why (vendors disagree on whether their own
-    ``end`` is inclusive).
+    ``end`` truncates the panel to simulate forecasting as of a past date;
+    forwarded to ``build_panel`` verbatim, with no shifting applied here,
+    because vendors disagree on whether their own ``end`` is inclusive.
     """
     symbol = symbol.upper()
     bundle = bundle or tft.load(symbol, settings)
     # Rebuild the panel from the toggles the bundle was trained with, not from
     # whatever the current defaults are -- otherwise the feature schema can differ
-    # from the model's by construction (PYQ-119).
+    # from the model's by construction.
     settings = tft.settings_for_bundle(bundle, settings)
     panel = build_panel(symbol, settings, end=end, pin=pin)
     df = panel_to_long(panel, symbol)

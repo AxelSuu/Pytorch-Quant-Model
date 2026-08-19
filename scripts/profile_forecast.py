@@ -1,4 +1,4 @@
-"""Profile a real `forecast`/`explain` call, broken down by phase (PYQ-319).
+"""Profile a real `forecast`/`explain` call, broken down by phase.
 
 Answers the question `docs/api-design.md`'s concurrency design needed a number for and
 didn't have one: where does the time in one `forecast` call actually go, and is the API's

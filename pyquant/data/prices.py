@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 # yfinance flipped this default to True during the 0.2.x series, and the declared
 # constraint (>=0.2.40) already resolved to 1.4.1 -- so *whether* Close is
 # adjusted, and therefore every price level, every derived indicator and every
-# trained model, was decided by whichever version happened to install (PYQ-228).
+# trained model, was decided by whichever version happened to install.
 # Pass it explicitly everywhere instead.
 #
 # True (adjusted) is the right convention here: an unadjusted series has
@@ -73,7 +73,7 @@ def compute_rsi(series: pd.Series, period: int = 14) -> pd.Series:
     ``rolling(period).mean()``, which is a different indicator that happens to
     share the name: every reference implementation and charting package uses
     Wilder's smoothing, so the old values were not comparable to any external RSI
-    and the usual 30/70 thresholds only loosely applied (PYQ-121).
+    and the usual 30/70 thresholds only loosely applied.
 
     The first ``period`` rows are genuinely undefined and returned as NaN --
     ``build_panel()`` drops them. The old ``min_periods=1`` emitted a value from
@@ -91,7 +91,7 @@ def compute_rsi(series: pd.Series, period: int = 14) -> pd.Series:
     # An all-gains window has avg_loss == 0 and avg_gain > 0; state RSI = 100
     # explicitly rather than leaning on float division by zero. A flat/halted
     # window has avg_gain == avg_loss == 0 too (0/0 = NaN), which is neutral,
-    # not overbought -- PYQ-152 (the `avg_gain > 0` guard is what tells the two
+    # not overbought (the `avg_gain > 0` guard is what tells the two
     # apart; without it a flat series was misread as maximally overbought).
     rsi = rsi.mask((avg_loss == 0) & (avg_gain > 0), 100.0)
     return rsi.mask((avg_loss == 0) & (avg_gain == 0) & avg_gain.notna(), 50.0)
@@ -100,7 +100,7 @@ def compute_rsi(series: pd.Series, period: int = 14) -> pd.Series:
 # How many spans of warm-up an EMA must accumulate before a value is emitted.
 # The recursion is seeded at the first observation, and that seed carries weight
 # (1 - alpha)**n after n rows: 14.6% at one span, 2.3% at two, 0.25% at three,
-# 0.03% at four. See DEFAULT_EMA_WARMUP_SPANS's use in compute_macd (PYQ-137).
+# 0.03% at four. See DEFAULT_EMA_WARMUP_SPANS's use in compute_macd.
 DEFAULT_EMA_WARMUP_SPANS = 4
 
 
@@ -116,9 +116,9 @@ def compute_macd(
     Each ``ewm`` carries ``min_periods = warmup_spans * span``, so no value is
     emitted until the ``adjust=False`` seed has decayed out of it.
 
-    PYQ-132 set ``min_periods = span``, which stopped row 1 being emitted as an
+    Setting ``min_periods = span`` stopped row 1 being emitted as an
     "average" of one observation. It did not change the recursion, so the first
-    rows that *were* emitted still carried the seed (PYQ-137). Measured against
+    rows that *were* emitted still carried the seed. Measured against
     an EMA given 3000 rows of prior history -- what a charting package with more
     history than our panel actually plots -- the residual error on the first
     surviving row was 5.66% of MACD's own typical magnitude. At four spans it is
@@ -133,7 +133,7 @@ def compute_macd(
     does) was 1.6x worse again. Truncation, not the seed choice, is the real
     error source, and a longer warm-up is the only one of the three that
     attacks it -- while keeping the standard definition every charting package
-    plots, which is the argument PYQ-121 used when it adopted Wilder's RSI.
+    plots, the same argument that motivated adopting Wilder's RSI.
 
     The signal line inherits the slow EMA's warm-up and adds its own, so
     ``MACD_Signal``/``MACD_Hist`` are first defined ``warmup_spans * signal``
@@ -167,7 +167,7 @@ def add_technical_indicators(
 
     ``warmup_spans`` trades leading rows for front-of-panel accuracy in the
     exponential indicators; see compute_macd for the measurements behind the
-    default (PYQ-137).
+    default.
     """
     df = df.copy()
     close = df["Close"]
@@ -177,9 +177,8 @@ def add_technical_indicators(
     df["SMA_20"] = close.rolling(window=20).mean()
     df["SMA_50"] = close.rolling(window=50).mean()
     # min_periods keeps the EMA warm-up genuinely NaN rather than seeding it
-    # with close[0] and calling that an average (PYQ-132), and spans it far
-    # enough that the seed has actually decayed before a value is used
-    # (PYQ-137).
+    # with close[0] and calling that an average, and spans it far
+    # enough that the seed has actually decayed before a value is used.
     df["EMA_12"] = close.ewm(span=12, adjust=False, min_periods=warmup_spans * 12).mean()
     df["EMA_26"] = close.ewm(span=26, adjust=False, min_periods=warmup_spans * 26).mean()
 
@@ -207,7 +206,7 @@ def add_technical_indicators(
     # GroupNormalizer's fitted scale for that group, propagating NaN through the
     # loss. Map non-finite results onto NaN so the existing row-drop handles
     # them -- applied across the whole block, not just Volume_Change, so a
-    # future indicator cannot reintroduce the same class silently (PYQ-135).
+    # future indicator cannot reintroduce the same class silently.
     df = df.replace([np.inf, -np.inf], np.nan)
 
     # Leading rows are genuinely NaN until each indicator's window is full
@@ -225,7 +224,7 @@ def _period_start(period: str, anchor: str | None = None) -> str:
 
     ``anchor`` is the reference "today" to subtract the period from. Pass the
     caller's own ``end`` here whenever one is given -- defaulting it to the
-    real clock instead (as this always did before PYQ-284) silently truncates
+    real clock instead (as this always did previously) silently truncates
     the requested lookback to whatever gap sits between ``end`` and today.
     """
     reference = pd.Timestamp(anchor).normalize() if anchor else pd.Timestamp.today().normalize()
@@ -256,8 +255,8 @@ def fetch_prices(
 
     ``provider`` names a `pyquant.data.providers.PriceProvider` (or is one
     already). Switching vendors is therefore a config change rather than a
-    rewrite, which is the property PYQ-258 is actually about -- yfinance being
-    an unofficial scraper with no SLA behind four of the project's data sources.
+    rewrite, which matters because yfinance is an unofficial scraper with no
+    SLA behind four of the project's data sources.
     """
     from pyquant.data.providers import assert_ohlcv_contract, get_provider
 

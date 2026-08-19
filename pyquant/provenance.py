@@ -1,10 +1,10 @@
 """Which code produced an artifact — version and git sha.
 
-PYQ-225's thesis is that **seed + pinned data + code version** is what actually
-reproduces a run. The seed (PYQ-210) and the pinned data (PYQ-205) were already
+The thesis here is that **seed + pinned data + code version** is what actually
+reproduces a run. The seed and the pinned data were already
 recorded; this module is the third leg, and it lives here rather than in
 ``models/tft.py`` so that ``data/cache.py`` can stamp a pin with it without
-importing the ML stack (PYQ-133). ``models/tft.py`` keeps the same functions
+importing the ML stack. ``models/tft.py`` keeps the same functions
 under its private names.
 
 Deliberately free of torch, Typer and Rich: it is imported by ``data/`` and by
@@ -60,13 +60,13 @@ def git_sha() -> str | None:
     between: ``site-packages`` sitting inside some unrelated repository -- a
     vendored dependency tree, a conda env under version control, a monorepo with
     a committed venv -- where it stamps that repo's sha onto PyQuant's
-    provenance (PYQ-134). A wrong provenance is worse than a missing one,
+    provenance. A wrong provenance is worse than a missing one,
     because nothing downstream can tell it is wrong.
 
     So the repo is verified to actually contain this file before its sha is
     trusted: ``<toplevel>/pyquant/provenance.py`` must be this very module.
 
-    The git calls are memoized by resolved ``__file__`` (PYQ-279): a working
+    The git calls are memoized by resolved ``__file__``: a working
     tree's sha can't change mid-process, so nothing in-process ever needs it
     re-read after the first call for a given path. Keying on the path rather
     than caching the bare result keeps ``__file__``-monkeypatching tests (see
@@ -82,7 +82,7 @@ def code_version() -> str:
 
     Combines the distribution version with the git sha when one is available.
     The version alone is too coarse during development -- it does not move
-    between commits, and PYQ-121-style feature redefinitions land *between*
+    between commits, and feature redefinitions land *between*
     releases, which is exactly the case the cache fingerprint has to catch.
     """
     sha = git_sha()

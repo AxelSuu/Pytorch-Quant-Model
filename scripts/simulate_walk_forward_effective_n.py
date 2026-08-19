@@ -1,12 +1,12 @@
 """Is ceil(windows/horizon) the right effective_n discount for walk-forward windows? (#202)
 
-`EvaluationMetrics.effective_n_samples` (`effective_sample_size`, PYQ-251) discounts a raw
+`EvaluationMetrics.effective_n_samples` (`effective_sample_size`) discounts a raw
 sample count by `ceil(n / horizon)`, calibrated for `train()`'s validation split: many
 overlapping decode origins from *one* fit, where origin t and origin t+1 share horizon-1 of
 their horizon scored days, and therefore highly correlated errors from the same model.
 
-`walk_forward_backtest` windows are a different situation. PYQ-127 guarantees no two
-windows' *decoded* days overlap -- so the correlation the formula was built to discount
+`walk_forward_backtest` windows are a different situation: no two windows' *decoded*
+days overlap, by construction -- so the correlation the formula was built to discount
 does not exist in the walk-forward case. But #193 raised a real counter-argument the
 methodology.md fix deliberately left open rather than deciding by fiat: at the default
 `step = horizon`, two neighboring windows' *training* sets differ by only `step` days out
@@ -118,7 +118,7 @@ def main() -> None:
         for shared_frac in (0.25, 0.5, 0.75, 1.0):
             closed_form_mult = ar1_mean_variance_multiplier(rho, N_WINDOWS)
             # Combine the correlated "shared" component and the independent
-            # "idiosyncratic decode noise" component (PYQ-127's non-overlap guarantee
+            # "idiosyncratic decode noise" component (the non-overlap guarantee
             # means this half really is independent across windows, unlike the shared
             # half): Var(mean) = shared_frac * mult/n + (1 - shared_frac) * 1/n.
             true_var_over_1_over_n = shared_frac * closed_form_mult + (1 - shared_frac)
@@ -147,7 +147,7 @@ def main() -> None:
         "enough. Which regime PyQuant is actually in is not resolvable from priors alone;\n"
         "it depends on shared_frac and rho, neither of which this script can derive from\n"
         "first principles. Recommendation in the issue comment: use\n"
-        "`walk_forward_backtest_multi_seed` (already built, PYQ-265) to measure the\n"
+        "`walk_forward_backtest_multi_seed` (already built) to measure the\n"
         "idiosyncratic (same-cutoff, different-seed) variance directly and compare it to\n"
         "the across-cutoff variance -- that decomposition is exactly shared_frac, measured\n"
         "on real data instead of assumed, and is cheap relative to #190's sweep."

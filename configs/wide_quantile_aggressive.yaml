@@ -1,4 +1,4 @@
-# PyQuant experiment config — wider quantiles, higher capacity (PYQ-209).
+# PyQuant experiment config — wider quantiles, higher capacity.
 #
 # A more aggressive variant: a larger model, a wider prediction interval, and a
 # lower learning rate over more epochs. Only the fields that differ from the

@@ -1,4 +1,4 @@
-"""Rich table/JSON rendering helpers for the CLI (PYQ-330).
+"""Rich table/JSON rendering helpers for the CLI.
 
 Pure formatting: no Typer wiring, no ``console.print`` calls. Callers in
 ``cli/app.py`` build these tables/strings and print them themselves, so this
@@ -25,7 +25,7 @@ def _band_label(quantiles: list[float]) -> str:
 
     `calibration_coverage` measures the *outermost* band, so hardcoding
     "p10-p90" mislabelled any non-default `quantiles` -- including the project's
-    own configs/wide_quantile_aggressive.yaml (PYQ-122).
+    own configs/wide_quantile_aggressive.yaml.
     """
     return f"p{int(quantiles[0] * 100)}-p{int(quantiles[-1] * 100)}"
 
@@ -35,18 +35,18 @@ def _add_metric_rows(table: Table, ev, quantiles: list[float], suffix: str = "")
 
     The sample size is not optional context: "directional accuracy 100.0%" off 5
     points and off 500 are different claims, and the table used to render them
-    identically (PYQ-117).
+    identically.
     """
     table.add_row(f"Model MAE{suffix}", f"{ev.model_mae:.4f}")
     table.add_row(f"Baseline MAE{suffix} (persistence)", f"{ev.baseline_mae:.4f}")
-    # "(pooled MAE ratio)" names the estimator explicitly (PYQ-141): this is
-    # computed from pooled model/baseline MAE, a *ratio of means*, which is a
+    # "(pooled MAE ratio)" names the estimator explicitly: this is computed
+    # from pooled model/baseline MAE, a *ratio of means*, which is a
     # different statistic from the mean of the per-window skill column
     # `_per_window_table` prints below it and can disagree with it without
     # limit -- see that table's caption in `backtest()`.
     table.add_row("Skill vs. baseline (pooled MAE ratio)", f"{ev.skill_vs_baseline:+.1%}")
-    # Baselines beyond persistence (PYQ-275): persistence is uniquely
-    # favourable to the null on a near-random-walk level series, so headline
+    # Baselines beyond persistence: persistence is uniquely favourable to
+    # the null on a near-random-walk level series, so headline
     # skill against it alone is weak evidence. Name the *strongest* one
     # (lowest MAE, hardest to beat) explicitly, rather than only ever
     # reporting skill against the weakest comparator available.
@@ -74,9 +74,9 @@ def _add_metric_rows(table: Table, ev, quantiles: list[float], suffix: str = "")
         )
     # CRPS scores the whole predictive distribution; Winkler charges for band
     # width as well as coverage, which is the pathology coverage alone hides --
-    # a band can hit nominal by being enormous (PYQ-252). Both: lower is better.
-    # `is not None` rather than a bare truthy check (PYQ-156): both fields are
-    # plain floats, always populated, and a legitimate 0.0 must still print.
+    # a band can hit nominal by being enormous. Both: lower is better.
+    # `is not None` rather than a bare truthy check: both fields are plain
+    # floats, always populated, and a legitimate 0.0 must still print.
     if ev.crps is not None:
         table.add_row(f"CRPS{suffix} (lower better)", f"{ev.crps:.4f}")
     if ev.winkler_score is not None:
@@ -92,15 +92,15 @@ def _per_window_table(result, quantiles: list[float]) -> Table:
     """Per-window metrics behind the aggregate.
 
     A mean directional accuracy of 60% built from windows at 100/20 says something
-    very different from two windows at 60%, and only the mean was ever shown
-    (PYQ-226). The spread is the whole reason to run more than one window.
+    very different from two windows at 60%, and only the mean was ever shown.
+    The spread is the whole reason to run more than one window.
     """
     table = Table(title="Per-window results", title_style="dim")
     table.add_column("Window", justify="right")
     table.add_column("Model MAE", justify="right")
     table.add_column("Baseline MAE", justify="right")
-    # "(per-window)" is deliberate (PYQ-141): this column is a mean-of-ratios
-    # once read down, a different estimator from the pooled-MAE-ratio headline
+    # "(per-window)" is deliberate: this column is a mean-of-ratios once
+    # read down, a different estimator from the pooled-MAE-ratio headline
     # above it, and the two can disagree without limit -- see the caption
     # printed after this table in `backtest()`.
     table.add_column("Skill (per-window)", justify="right")
@@ -121,7 +121,7 @@ def _per_window_table(result, quantiles: list[float]) -> Table:
 def _per_horizon_table(
     evaluation, quantiles: list[float], title: str = "Per-horizon breakdown"
 ) -> Table:
-    """The per-decoder-step profile every other metric averages away (PYQ-267).
+    """The per-decoder-step profile every other metric averages away.
 
     Persistence is hardest to beat at h=1 and progressively less so as h grows,
     so a model that is genuinely learning something should show skill
@@ -159,7 +159,7 @@ def _forecast_table(fc: Forecast) -> Table:
     table = Table(title=f"{fc.symbol} — {fc.horizon}-day forecast")
     table.add_column("Day", justify="right")
     # Name the actual date each step is for; "Day 1" alone gave no way to notice
-    # that the horizon was pointing at the wrong window (PYQ-115).
+    # that the horizon was pointing at the wrong window.
     table.add_column("Date", justify="right")
     for q in fc.quantiles:
         table.add_column(f"p{int(q * 100)}", justify="right")
@@ -179,7 +179,7 @@ def _fmt_bytes(n: int) -> str:
     """Format a byte count as B/KB/MB/GB, whole bytes and one decimal above that."""
     size = float(n)
     # GB is the last unit, so it is the explicit fall-through rather than a special
-    # case inside the loop with an unreachable return after it (PYQ-126).
+    # case inside the loop with an unreachable return after it.
     for unit in ("B", "KB", "MB"):
         if size < 1024:
             return f"{size:.0f} {unit}" if unit == "B" else f"{size:.1f} {unit}"

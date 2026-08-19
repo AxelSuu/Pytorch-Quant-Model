@@ -1,4 +1,4 @@
-"""Tests for pyquant/experiments/sweep.py: the multi-symbol sweep harness (PYQ-268)."""
+"""Tests for pyquant/experiments/sweep.py: the multi-symbol sweep harness."""
 
 from types import SimpleNamespace
 

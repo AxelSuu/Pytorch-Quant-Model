@@ -44,7 +44,7 @@ KNOWN_REALS = ["time_idx", "dow", "month_num"]
 # machine you are on now, not of the trained model. Shared with
 # models.tft.settings_for_bundle (which restores exactly these fields from a
 # bundle's recorded config) so the set is defined once, not per-consumer
-# (PYQ-148: use_options was added to tft.py's copy without this one, so a
+# (use_options was once added to tft.py's copy without this one, so a
 # cached panel could silently be reused across the opposite setting).
 SCHEMA_DATA_FIELDS = (
     "period",
@@ -72,7 +72,7 @@ def _cache_fingerprint(symbol: str, settings: Settings, start: str | None, end: 
         **fields,
         # Feature definitions can change between releases. Include the source
         # version (and git sha when available) so a TTL entry is never reused
-        # across an incompatible implementation (PYQ-133).
+        # across an incompatible implementation.
         "code_version": provenance.code_version(),
         # Key *presence*, not the secret value, is part of what changes the data.
         "has_fred_key": bool(settings.fred_api_key),
@@ -138,7 +138,7 @@ def build_panel(
         sentiment = fetch_sentiment(settings.finnhub_api_key, symbol, start=start, end=end)
         if not sentiment.empty:
             # fetch_sentiment already assigns each headline to the session that
-            # may act on it (PYQ-129); align_to_sessions rolls the weekend and
+            # may act on it; align_to_sessions rolls the weekend and
             # holiday dates that produces onto real trading rows, which a plain
             # reindex would silently drop instead.
             aligned = align_to_sessions(sentiment, price_index)
@@ -147,7 +147,7 @@ def build_panel(
             # period="5y" roughly 80% of training rows get Sentiment=0 meaning
             # "no data" -- while at prediction time 0 means "neutral news". The
             # model cannot tell those apart, and only the second ever occurs
-            # live: a textbook train/serve shift on a feature (PYQ-256/PYQ-301).
+            # live: a textbook train/serve shift on a feature.
             #
             # The regime is decided by *coverage*, not by whether a given day had
             # a headline: a quiet day inside the window is genuinely neutral.
@@ -178,7 +178,7 @@ def build_panel(
             # window has no coverage at all. Left to the generic ffill()+dropna()
             # below, that sparsity would drop nearly the entire panel rather than
             # just the options columns -- neutral-fill plus a has-data indicator
-            # instead, matching PYQ-256's fix for the identical problem shape.
+            # instead, the same fix applied to the identical problem shape above.
             aligned_options = options_history.reindex(price_index, method="ffill")
             panel = panel.join(aligned_options)
             covered = aligned_options.dropna(how="all")
@@ -198,8 +198,8 @@ def build_panel(
     # not perfectly matching the target's). Rows *before* a joined source's first
     # observation cannot be filled that way, and the bfill that used to follow
     # filled them from the first *later* value -- look-ahead, the same class of
-    # leak as PYQ-101. Drop them instead, which is the policy indicator warm-up
-    # rows already get (PYQ-123).
+    # leak. Drop them instead, which is the policy indicator warm-up
+    # rows already get.
     panel = panel.ffill()
     empty_cols = [c for c in panel.columns if panel[c].isna().all()]
     if empty_cols:
@@ -245,7 +245,7 @@ def align_time_index(df: pd.DataFrame) -> pd.DataFrame:
 
     panel_to_long() numbers each symbol's rows from zero independently, so
     ``time_idx = t`` means a *different calendar date* for each symbol. That has
-    two consequences for pooled training (PYQ-116):
+    two consequences for pooled training:
 
     - Groups are aligned by position rather than by date, so a shared market
       shock lands at a different index in every group and cannot be learned
@@ -274,7 +274,7 @@ def future_business_dates(last_date: pd.Timestamp, horizon: int) -> pd.DatetimeI
     appended by extend_for_prediction(), the CLI's forecast table, the terminal
     chart and the PNG export all label the same days.
 
-    Exchange holidays are skipped (PYQ-130). This was ``pd.bdate_range``, which
+    Exchange holidays are skipped. This was ``pd.bdate_range``, which
     is Mon-Fri and holiday-blind, so it made that single source of truth the
     single source of one consistent error -- both on screen and in ``dow``,
     which the decoder reads.
@@ -288,7 +288,7 @@ def extend_for_prediction(df: pd.DataFrame, horizon: int) -> pd.DataFrame:
     ``predict=True`` anchors a TimeSeriesDataSet's decoder to the *last*
     ``max_prediction_length`` rows of whatever frame it is given. Handed a frame
     that stops at the last observed bar it therefore re-predicts days that
-    already happened instead of forecasting (PYQ-115). Appending the future rows
+    already happened instead of forecasting. Appending the future rows
     moves the decoder onto them and leaves the encoder on the last real
     observations.
 

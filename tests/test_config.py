@@ -10,7 +10,7 @@ from pyquant.config import DataConfig, Settings, TFTConfig, TrainingConfig, load
 
 def test_tft_quantiles_reject_unsorted():
     """evaluate_predictions treats the first/last quantile as the calibration
-    band bounds; an unsorted list would silently invert them (PYQ-219)."""
+    band bounds; an unsorted list would silently invert them."""
     with pytest.raises(ValueError, match="ascending"):
         TFTConfig(quantiles=[0.9, 0.1, 0.5])
 
@@ -20,7 +20,7 @@ def test_tft_quantiles_accept_sorted():
     assert cfg.quantiles == [0.1, 0.5, 0.9]
 
 
-# --- PYQ-157: a bandless quantiles config and a misspelled env key must not be
+# --- a bandless quantiles config and a misspelled env key must not be
 # --- silently accepted -------------------------------------------------------
 
 
@@ -40,7 +40,8 @@ def test_tft_quantiles_reject_out_of_range_values(bad_quantiles):
 
 def test_tft_config_rejects_an_unknown_field():
     """extra='forbid' on the nested models: a misspelled kwarg fails immediately
-    rather than the same shape of silent divergence PYQ-128 fixed for --config."""
+    rather than the same shape of silent divergence a typo'd --config used to
+    allow."""
     with pytest.raises(pydantic.ValidationError):
         TFTConfig(hiden_size=64)
 
@@ -56,7 +57,7 @@ def test_data_config_rejects_an_unknown_field():
 
 
 def test_misspelled_nested_env_key_raises_instead_of_silently_defaulting(monkeypatch):
-    """PYQ-157: TRAINING__MAX_EPOCH (missing the trailing 'S') used to leave
+    """TRAINING__MAX_EPOCH (missing the trailing 'S') used to leave
     max_epochs at its default with no error or warning."""
     monkeypatch.setenv("TRAINING__MAX_EPOCH", "999")
     with pytest.raises(pydantic.ValidationError):
@@ -77,7 +78,6 @@ def test_training_config_reproducibility_and_perf_defaults():
 
 
 def test_yaml_config_overrides_defaults(tmp_path):
-    """A YAML config overrides built-in defaults for the fields it sets (PYQ-209)."""
     cfg = tmp_path / "exp.yaml"
     cfg.write_text("tft:\n  hidden_size: 128\ntraining:\n  max_epochs: 7\n")
     s = load_settings(cfg)
@@ -101,7 +101,7 @@ def test_no_config_uses_defaults(monkeypatch):
 
 
 def test_load_settings_from_two_threads_never_observes_the_others_config(tmp_path):
-    """PYQ-146: the YAML path used to travel through a module global
+    """The YAML path used to travel through a module global
     (`_active_yaml_file`), set then reset to None in a `finally`. Two concurrent
     `load_settings()` calls on Starlette's threadpool (routes are sync `def`s)
     could interleave: thread B's `finally` resets the global to None before
@@ -141,7 +141,6 @@ def test_load_settings_from_two_threads_never_observes_the_others_config(tmp_pat
 
 
 def test_cli_flag_overrides_yaml_config(tmp_path):
-    """Explicit CLI flags must still win over the config file (PYQ-209)."""
     from pyquant.cli.app import _build_settings
 
     cfg = tmp_path / "exp.yaml"
@@ -155,21 +154,21 @@ def test_cli_flag_overrides_yaml_config(tmp_path):
 
 
 def test_training_config_holdout_is_longer_than_one_horizon():
-    """PYQ-117: a holdout of exactly one horizon yields a single validation window."""
+    """A holdout of exactly one horizon yields a single validation window."""
     cfg = TrainingConfig()
     assert cfg.validation_days > cfg.max_prediction_length
-    # The dead `train_split` knob is gone -- it configured nothing (PYQ-125).
+    # The dead `train_split` knob is gone -- it configured nothing.
     assert not hasattr(cfg, "train_split")
 
 
 def test_early_stopping_patience_is_configurable_with_todays_default():
-    """PYQ-224: previously a hardcoded literal in both Trainer constructions."""
+    """Previously a hardcoded literal in both Trainer constructions."""
     assert TrainingConfig().early_stopping_patience == 5
     assert TrainingConfig(early_stopping_patience=9).early_stopping_patience == 9
 
 
 def test_load_settings_rejects_a_config_path_that_does_not_exist(tmp_path):
-    """PYQ-128: a typo'd --config silently trained on defaults, invalidating any
+    """A typo'd --config silently trained on defaults, invalidating any
     A/B comparison between two experiment configs."""
     missing = tmp_path / "nope.yaml"
     with pytest.raises(FileNotFoundError, match="nope.yaml"):
@@ -182,12 +181,12 @@ def test_load_settings_without_a_config_stays_silent(monkeypatch):
     assert load_settings().tft.hidden_size == 32
 
 
-# --- PYQ-220: paths anchor to the project, not the ambient cwd ----------------
+# --- paths anchor to the project, not the ambient cwd ----------------
 
 
 def test_relative_paths_resolve_the_same_from_any_working_directory(tmp_path, monkeypatch):
     """`train` from the repo root then `forecast` from elsewhere must find the
-    same bundle. Resolved against the ambient cwd they did not (PYQ-220)."""
+    same bundle. Resolved against the ambient cwd they did not."""
     from pyquant.config import Settings
 
     monkeypatch.chdir(tmp_path)

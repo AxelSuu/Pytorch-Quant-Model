@@ -1,4 +1,4 @@
-"""The exchange calendar the forecast horizon is laid out on (PYQ-130).
+"""The exchange calendar the forecast horizon is laid out on.
 
 ``pd.bdate_range`` returns Mon-Fri and knows nothing about market holidays, so
 a forecast made on 2026-07-02 labelled a step for 2026-07-03 -- the observed
@@ -18,8 +18,7 @@ two separate ways:
 both solve this, but pandas already ships the holiday-rule primitives needed to
 state the NYSE calendar exactly, and pandas is already a core dependency. Per
 the standing rule that a new dependency must be justified against doing
-nothing (see PYQ-310 and PYQ-308 for the precedent), the rules below are ~20
-lines and need no supply chain. Reach for ``exchange_calendars`` when a second
+nothing, the rules below are ~20 lines and need no supply chain. Reach for ``exchange_calendars`` when a second
 exchange is genuinely needed -- see the limitations at the bottom of this
 module.
 
@@ -97,7 +96,7 @@ def next_sessions(after: pd.Timestamp, count: int) -> pd.DatetimeIndex:
     # Over-fetch so a run of holidays cannot come up short, then take the first
     # `count`. 9 holidays a year means a small horizon can never lose more than
     # a few days, but a fixed margin isn't total for a large `count` -- doubling
-    # it until satisfied is (PYQ-154).
+    # it until satisfied is.
     margin = 15
     while True:
         span = pd.bdate_range(start, periods=count + margin)

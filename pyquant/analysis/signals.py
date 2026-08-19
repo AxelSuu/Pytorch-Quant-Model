@@ -1,4 +1,4 @@
-"""PYQ-255: does `scan`'s BUY/SELL/HOLD signal actually make money?
+"""Does `scan`'s BUY/SELL/HOLD signal actually make money?
 
 The project measures forecast *accuracy* carefully (metrics.py) and its *usefulness*
 not at all -- a model can have excellent MAE and a useless signal (right about
@@ -15,7 +15,7 @@ Two caveats worth carrying in your head while reading a report from this module:
 2. ``classify_signal``'s guard requires the *entire* band on one side of zero. With an
    uncalibrated band as wide as this project's default (99.3% coverage on a nominal
    80%, see docs/methodology.md), that guard rarely fires at all -- this module is
-   only informative once PYQ-248's conformal calibration narrows the band, which is
+   only informative once conformal calibration narrows the band, which is
    implemented but off by default.
 """
 
@@ -42,7 +42,7 @@ def classify_signal(
     """BUY/SELL/HOLD from an expected move plus a whole-band-on-one-side guard.
 
     The guard matters more than the threshold: a wide, zero-straddling band is not
-    a real signal even when the median alone looks confident (PYQ-206/PYQ-124) --
+    a real signal even when the median alone looks confident --
     an inverted or merely wide band could otherwise read as a confident BUY.
     """
     if expected_return_pct > threshold_pct and lower_pct > 0:
@@ -104,7 +104,7 @@ def evaluate_signals(
     each entry as one trade and compounds them multiplicatively, which
     double-counts any calendar days two periods share. ``models.tft
     .walk_forward_backtest`` enforces this by rejecting ``compute_signals=True``
-    with ``step < horizon`` (bugs.md#pyq-328); a caller building ``signals``/
+    with ``step < horizon``; a caller building ``signals``/
     ``realized_returns_pct`` some other way must keep the same invariant itself.
     """
     if len(signals) != len(realized_returns_pct):
