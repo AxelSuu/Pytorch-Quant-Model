@@ -137,6 +137,12 @@ pytest_add_cli_args_test_selection = ["tests/test_metrics.py", "tests/test_price
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# --strict-markers so a typo'd marker fails collection instead of silently
+# never matching anything.
+addopts = "--strict-markers"
+markers = [
+    "slow: trains/fits a Lightning Trainer, or otherwise runs noticeably longer than the rest of the suite. Excluded from the PR gate (ci.yml runs `-m \"not slow\"`); the full suite including these runs nightly instead.",
+]
 filterwarnings = [
     "ignore::DeprecationWarning",
     "ignore::UserWarning",

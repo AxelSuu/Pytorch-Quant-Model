@@ -17,6 +17,13 @@ from pyquant.models import tft
 
 warnings.filterwarnings("ignore")
 
+# Nearly every test in this module trains a real Lightning Trainer (via
+# tft.train / tft.walk_forward_backtest), which is what makes this file the
+# bulk of the suite's runtime. Marked slow at module level rather than
+# per-test so the handful of non-training tests here ride along with it too,
+# rather than risking one being missed by a manual per-function pass.
+pytestmark = pytest.mark.slow
+
 
 @pytest.fixture
 def fast_settings(tmp_path, settings):
