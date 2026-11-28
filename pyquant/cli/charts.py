@@ -48,6 +48,7 @@ def export_fan_chart(forecast: Forecast, path: Path) -> Path:
         forecast.quantile_series(hi),
         color="#ff7f0e",
         alpha=0.25,
+        linewidth=0,
         label=f"p{int(lo * 100)}–p{int(hi * 100)}",
     )
     if 0.5 in forecast.quantiles:
@@ -70,6 +71,7 @@ def export_fan_chart(forecast: Forecast, path: Path) -> Path:
         [last_close, forecast.quantile_series(hi)[0]],
         color="#ff7f0e",
         alpha=0.25,
+        linewidth=0,
     )
     if 0.5 in forecast.quantiles:
         ax.plot(
