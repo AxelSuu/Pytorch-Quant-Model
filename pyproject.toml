@@ -1,7 +1,7 @@
 [project]
 name = "pyquant"
-version = "0.3.0"
-description = "Multi-modal market research tool: Temporal Fusion Transformer forecasts with uncertainty bands and interpretability."
+version = "0.4.0"
+description = "Probabilistic equity forecasting: a Temporal Fusion Transformer benchmarked against volatility models and the Chronos-2 foundation model."
 readme = "README.md"
 requires-python = ">=3.10,<3.13"
 license = { text = "MIT" }
