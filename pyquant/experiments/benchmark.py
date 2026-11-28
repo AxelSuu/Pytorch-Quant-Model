@@ -179,6 +179,8 @@ class BenchmarkReport:
     block_size: int
     per_symbol: list[ModelScore]
     pooled: list[PooledScore]
+    first_origin: str = ""
+    last_origin: str = ""
 
     def to_dict(self) -> dict:
         """JSON-ready form."""
@@ -187,6 +189,8 @@ class BenchmarkReport:
             "horizon": self.horizon,
             "quantiles": self.quantiles,
             "block_size": self.block_size,
+            "first_origin": self.first_origin,
+            "last_origin": self.last_origin,
             "pooled": [asdict(p) for p in self.pooled],
             "per_symbol": [{**asdict(s), "verdict": s.verdict} for s in self.per_symbol],
         }
@@ -249,9 +253,11 @@ def score_benchmark(
     # model -> {date: [normalized differentials across symbols]}
     pooled_diffs: dict[str, list[pd.Series]] = {}
     horizon, quantiles = None, None
+    all_dates: list[np.datetime64] = []
     for symbol, entry in forecasts.items():
         truth = entry["actuals"]
         actuals, dates = truth["actuals"], truth["dates"]
+        all_dates += [dates.min(), dates.max()]
         quantiles = truth["quantiles"].tolist()
         horizon = actuals.shape[1]
         if reference not in entry:
@@ -325,6 +331,8 @@ def score_benchmark(
         block_size=block_size,
         per_symbol=per_symbol,
         pooled=pooled,
+        first_origin=str(min(all_dates)) if all_dates else "",
+        last_origin=str(max(all_dates)) if all_dates else "",
     )
 
 

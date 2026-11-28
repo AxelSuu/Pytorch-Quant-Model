@@ -64,6 +64,7 @@ def test_scoring_ranks_an_informed_forecaster_above_an_uninformed_one(tmp_path):
     report = bench.score_benchmark(bench.load_forecasts(tmp_path))
     pooled = {p.model: p for p in report.pooled}
     assert pooled["oracle"].crps_skill > 0.1
+    assert (report.first_origin, report.last_origin) == (str(dates[0]), str(dates[-1]))
     assert pooled["oracle"].crps_skill_ci[0] > 0
     assert pooled["oracle"].n_better == 2
     assert pooled["same"].crps_skill == pytest.approx(0.0)
