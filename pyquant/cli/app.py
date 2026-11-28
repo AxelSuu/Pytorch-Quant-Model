@@ -891,6 +891,123 @@ def snapshot(
     console.print(f"[green]Recorded options snapshot for {symbol.upper()} to {path}[/green]")
 
 
+@app.command()
+def benchmark(
+    symbols: list[str] = typer.Argument(None, help="Ticker symbols; omit with --report-only"),
+    models: str = typer.Option(
+        "historical,ewma_fhs,chronos2,chronos2_market,tft",
+        "--models",
+        help="Comma-separated forecasters: historical, ewma_fhs, chronos2, chronos2_market, tft",
+    ),
+    out: Path = typer.Option(
+        Path("results/benchmark"), "--out", help="Directory forecasts are saved to and read from"
+    ),
+    origins: int = typer.Option(250, help="Forecast origins per symbol (the last N trading days)"),
+    horizon: int = typer.Option(5, help="Days forecast at each origin"),
+    reference: str = typer.Option("ewma_fhs", help="Model every skill is measured against"),
+    refit_every: int = typer.Option(50, help="TFT: origins served by each fitted model"),
+    epochs: int = typer.Option(None, help="TFT: override max training epochs"),
+    block: int = typer.Option(20, help="Bootstrap block length in trading days"),
+    force: bool = typer.Option(False, "--force", help="Recompute forecasts already on disk"),
+    report_only: bool = typer.Option(
+        False, "--report-only", help="Score what is already in --out; fetch and fit nothing"
+    ),
+    markdown: Path = typer.Option(None, "--markdown", help="Also write the report as markdown"),
+    config: Path = typer.Option(
+        None, "--config", help="YAML experiment config (see configs/); CLI flags still win"
+    ),
+    period: str = typer.Option("10y", help="History to pull"),
+    no_macro: bool = typer.Option(False, "--no-macro", help="Disable macro features"),
+    no_sentiment: bool = typer.Option(False, "--no-sentiment", help="Disable news sentiment"),
+    no_sectors: bool = typer.Option(False, "--no-sectors", help="Disable sector features"),
+):
+    """Score forecasters on daily-return quantiles at many rolling origins.
+
+    Answers the project's question on a scale-free footing: CRPS of each
+    model's daily log-return quantiles against a volatility model, paired per
+    origin, per symbol and pooled across symbols. Forecasts are saved under
+    --out as they finish, so an interrupted run resumes and symbols can be
+    split across parallel invocations sharing one --out.
+    """
+    from pyquant.experiments import benchmark as bench
+    from pyquant.forecasters.tft import TFTForecaster
+
+    model_list = [m.strip() for m in models.split(",") if m.strip()]
+    if not report_only:
+        if not symbols:
+            _fail(ValueError("give at least one symbol, or --report-only"))
+        try:
+            settings = _build_settings(period, no_macro, no_sentiment, no_sectors, config=config)
+            overrides = {"tft": TFTForecaster(settings, refit_every=refit_every, max_epochs=epochs)}
+            if _output.quiet:
+                bench.run_benchmark(
+                    symbols,
+                    model_list,
+                    settings,
+                    out,
+                    n_origins=origins,
+                    horizon=horizon,
+                    force=force,
+                    forecasters=overrides,
+                )
+            else:
+                with console.status(f"Forecasting {len(symbols)} symbol(s)..."):
+                    bench.run_benchmark(
+                        symbols,
+                        model_list,
+                        settings,
+                        out,
+                        n_origins=origins,
+                        horizon=horizon,
+                        force=force,
+                        forecasters=overrides,
+                    )
+        except (*EXPECTED_FAILURES, ImportError) as exc:
+            _fail(exc)
+
+    if not out.is_dir():
+        _fail(FileNotFoundError(f"No benchmark results in {out}"))
+    report = bench.score_benchmark(bench.load_forecasts(out), reference=reference, block_size=block)
+    if markdown:
+        markdown.parent.mkdir(parents=True, exist_ok=True)
+        markdown.write_text(bench.render_markdown(report))
+    if _output.json:
+        _emit_json(report.to_dict())
+        return
+
+    pooled = Table(title=f"CRPS skill vs {reference} ({horizon}-day daily-return quantiles)")
+    for col in ("Model", "Skill", "95% CI", "+/-/N", "Coverage", "Point skill"):
+        pooled.add_column(col, justify="left" if col == "Model" else "right")
+    for p in report.pooled:
+        pooled.add_row(
+            p.model,
+            _color_pct(p.crps_skill * 100),
+            f"[{p.crps_skill_ci[0]:+.1%}, {p.crps_skill_ci[1]:+.1%}]",
+            f"{p.n_better}/{p.n_worse}/{p.n_symbols}",
+            f"{p.coverage:.1%}",
+            f"{p.point_skill:+.1%}",
+        )
+    console.print(pooled)
+
+    others = [p.model for p in report.pooled if p.model != reference]
+    grid = Table(title="Per-symbol CRPS skill (bold: interval excludes zero)")
+    grid.add_column("Symbol")
+    for m in others:
+        grid.add_column(m, justify="right")
+    cells = {(s.symbol, s.model): s for s in report.per_symbol}
+    for sym in dict.fromkeys(s.symbol for s in report.per_symbol):
+        row = [sym]
+        for m in others:
+            c = cells.get((sym, m))
+            if c is None:
+                row.append("n/a")
+                continue
+            text = _color_pct(c.crps_skill * 100)
+            row.append(f"[bold]{text}[/bold]" if c.verdict != "tie" else text)
+        grid.add_row(*row)
+    console.print(grid)
+
+
 cache_app = typer.Typer(help="Inspect and prune the local data-panel cache.", no_args_is_help=True)
 app.add_typer(cache_app, name="cache")
 
