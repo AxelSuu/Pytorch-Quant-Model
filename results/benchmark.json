@@ -1,0 +1,1362 @@
+{
+  "reference": "ewma_fhs",
+  "horizon": 5,
+  "quantiles": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9
+  ],
+  "block_size": 20,
+  "first_origin": "2025-11-21",
+  "last_origin": "2026-11-19",
+  "pooled": [
+    {
+      "model": "historical",
+      "n_symbols": 15,
+      "crps_skill": 0.0030832245422524264,
+      "crps_skill_ci": [
+        -0.0009403504369866607,
+        0.007966449386112304
+      ],
+      "coverage": 0.76672,
+      "point_skill": -0.00022429572308944046,
+      "n_better": 4,
+      "n_worse": 0
+    },
+    {
+      "model": "chronos2_market",
+      "n_symbols": 15,
+      "crps_skill": 0.0009186076435096731,
+      "crps_skill_ci": [
+        -0.0008313022866524759,
+        0.0037643454793204537
+      ],
+      "coverage": 0.7719999999999999,
+      "point_skill": -0.00031024719308094065,
+      "n_better": 2,
+      "n_worse": 0
+    },
+    {
+      "model": "ewma_fhs",
+      "n_symbols": 15,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7800533333333333,
+      "point_skill": 0.0006944346074249319,
+      "n_better": 0,
+      "n_worse": 0
+    },
+    {
+      "model": "chronos2",
+      "n_symbols": 15,
+      "crps_skill": -0.00032227805904119886,
+      "crps_skill_ci": [
+        -0.00165251644051242,
+        0.0018561163364033038
+      ],
+      "coverage": 0.77904,
+      "point_skill": 7.561380811039372e-05,
+      "n_better": 0,
+      "n_worse": 1
+    },
+    {
+      "model": "tft",
+      "n_symbols": 15,
+      "crps_skill": -0.005429299726838973,
+      "crps_skill_ci": [
+        -0.00930066110436042,
+        0.0002582703472966713
+      ],
+      "coverage": 0.7457600000000001,
+      "point_skill": -0.004911226895540125,
+      "n_better": 0,
+      "n_worse": 2
+    }
+  ],
+  "per_symbol": [
+    {
+      "symbol": "AAPL",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.004578603263842146,
+      "crps_skill": -0.0031028480223003196,
+      "crps_skill_ci": [
+        -0.013190007035723506,
+        0.006442609721141656
+      ],
+      "coverage": 0.8048,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0024464564036050795,
+      "directional_accuracy": 0.5168,
+      "seconds": 9.822251265000887,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "AAPL",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.004558042625049274,
+      "crps_skill": 0.0014016775156866501,
+      "crps_skill_ci": [
+        -0.005815007529010052,
+        0.007502001455712188
+      ],
+      "coverage": 0.8136,
+      "nominal_coverage": 0.8,
+      "point_skill": 7.481160246447516e-05,
+      "directional_accuracy": 0.508,
+      "seconds": 29.811629027999516,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "AAPL",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.004564440498667947,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7952,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.004835326411836149,
+      "directional_accuracy": 0.52,
+      "seconds": 0.01436652300071728,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "AAPL",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.00456695144179316,
+      "crps_skill": -0.0005501097288804768,
+      "crps_skill_ci": [
+        -0.012467857573048424,
+        0.008907155523415974
+      ],
+      "coverage": 0.8008,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0019816492749828996,
+      "directional_accuracy": 0.52,
+      "seconds": 0.010476702998857945,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "AAPL",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.0045653294325356045,
+      "crps_skill": -0.00019475198940988037,
+      "crps_skill_ci": [
+        -0.017420162132718086,
+        0.015457124208362406
+      ],
+      "coverage": 0.796,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.002314793297217399,
+      "directional_accuracy": 0.528,
+      "seconds": 753.8231667730015,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "AMZN",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.006241277041367408,
+      "crps_skill": 0.0051717881001454025,
+      "crps_skill_ci": [
+        -0.00045278880556762213,
+        0.015620340467842827
+      ],
+      "coverage": 0.7952,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0026769991736812493,
+      "directional_accuracy": 0.4984,
+      "seconds": 15.357335078000688,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "AMZN",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.0061930499119029585,
+      "crps_skill": 0.012858950303037853,
+      "crps_skill_ci": [
+        0.004867501787567385,
+        0.02524501294847024
+      ],
+      "coverage": 0.7824,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0016040933884240438,
+      "directional_accuracy": 0.4904,
+      "seconds": 47.84345675399891,
+      "verdict": "better"
+    },
+    {
+      "symbol": "AMZN",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.006273723409439953,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7792,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.003516798595292858,
+      "directional_accuracy": 0.4976,
+      "seconds": 0.03309270800127706,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "AMZN",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.006200552766415489,
+      "crps_skill": 0.011663032978847077,
+      "crps_skill_ci": [
+        0.0032265197519214836,
+        0.025479261052307408
+      ],
+      "coverage": 0.788,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0024707087754478607,
+      "directional_accuracy": 0.496,
+      "seconds": 0.02137706299981801,
+      "verdict": "better"
+    },
+    {
+      "symbol": "AMZN",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.006262865970041539,
+      "crps_skill": 0.0017306213056950126,
+      "crps_skill_ci": [
+        -0.018381246047187966,
+        0.02165845183633566
+      ],
+      "coverage": 0.7904,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.012255964033196065,
+      "directional_accuracy": 0.4792,
+      "seconds": 2329.320223851999,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "BAC",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.004269565765240243,
+      "crps_skill": -0.0002675597693861942,
+      "crps_skill_ci": [
+        -0.00582687123255865,
+        0.006506008922120825
+      ],
+      "coverage": 0.808,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0035150728990090974,
+      "directional_accuracy": 0.5508064516129032,
+      "seconds": 6.388379182999415,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "BAC",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.004259757443579829,
+      "crps_skill": 0.002030319338734876,
+      "crps_skill_ci": [
+        -0.0025536965214527528,
+        0.007653684616076111
+      ],
+      "coverage": 0.7912,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.005364341978220666,
+      "directional_accuracy": 0.5435483870967742,
+      "seconds": 30.14163447700048,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "BAC",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.004268423706777614,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7656,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.003975707632307479,
+      "directional_accuracy": 0.5508064516129032,
+      "seconds": 0.014711691001139116,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "BAC",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.004246728661738429,
+      "crps_skill": 0.005082683100259611,
+      "crps_skill_ci": [
+        0.0002819498681702698,
+        0.010495042957016724
+      ],
+      "coverage": 0.792,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.004226078390914156,
+      "directional_accuracy": 0.5508064516129032,
+      "seconds": 0.010984655998981907,
+      "verdict": "better"
+    },
+    {
+      "symbol": "BAC",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.0043875364543174466,
+      "crps_skill": -0.02790555852051413,
+      "crps_skill_ci": [
+        -0.06143872774842402,
+        9.112868199095156e-05
+      ],
+      "coverage": 0.78,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.032990663659757447,
+      "directional_accuracy": 0.5370967741935484,
+      "seconds": 1436.3575194509976,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "CAT",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.008106527011678785,
+      "crps_skill": -0.005476782227670229,
+      "crps_skill_ci": [
+        -0.011784726799924733,
+        0.001401625697757746
+      ],
+      "coverage": 0.744,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.001290384773604325,
+      "directional_accuracy": 0.5256,
+      "seconds": 20.401692204999563,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "CAT",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.008125576240056451,
+      "crps_skill": -0.0078395149769106,
+      "crps_skill_ci": [
+        -0.019365094119219627,
+        0.0015225242807088409
+      ],
+      "coverage": 0.7368,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0016884981375132613,
+      "directional_accuracy": 0.524,
+      "seconds": 61.26582365300055,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "CAT",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.008062371160593565,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7712,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0009649469434820368,
+      "directional_accuracy": 0.5256,
+      "seconds": 0.04613114999847312,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "CAT",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.00813289873755284,
+      "crps_skill": -0.008747746234258003,
+      "crps_skill_ci": [
+        -0.017168482675179543,
+        1.814463568571086e-05
+      ],
+      "coverage": 0.716,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0031726540862033747,
+      "directional_accuracy": 0.5256,
+      "seconds": 0.038146312999742804,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "CAT",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.008252414514115342,
+      "crps_skill": -0.02357164533067535,
+      "crps_skill_ci": [
+        -0.03172916986409278,
+        -0.009899385967485562
+      ],
+      "coverage": 0.6432,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.006943310181894091,
+      "directional_accuracy": 0.484,
+      "seconds": 944.5119174179999,
+      "verdict": "worse"
+    },
+    {
+      "symbol": "CVX",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.004787601364017848,
+      "crps_skill": -0.0028927325621932454,
+      "crps_skill_ci": [
+        -0.011223536875500335,
+        0.005769782006293167
+      ],
+      "coverage": 0.7752,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.005603198375798368,
+      "directional_accuracy": 0.5624,
+      "seconds": 12.577403216000675,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "CVX",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.004777632821771475,
+      "crps_skill": -0.000804551485075411,
+      "crps_skill_ci": [
+        -0.00653382998649033,
+        0.00590374581401218
+      ],
+      "coverage": 0.7368,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.00361005188069885,
+      "directional_accuracy": 0.5624,
+      "seconds": 36.33368531999986,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "CVX",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.004773792060279936,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7808,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.007316537088764674,
+      "directional_accuracy": 0.5624,
+      "seconds": 0.016971782999462448,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "CVX",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.004764249838877223,
+      "crps_skill": 0.0019988766335484742,
+      "crps_skill_ci": [
+        -0.005564838434967601,
+        0.00924431335283246
+      ],
+      "coverage": 0.7568,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.007158153399738909,
+      "directional_accuracy": 0.5624,
+      "seconds": 0.012268929000128992,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "CVX",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.0048210605236582845,
+      "crps_skill": -0.009901659473533275,
+      "crps_skill_ci": [
+        -0.023610062990776226,
+        0.003381372152568254
+      ],
+      "coverage": 0.752,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0008547114754895446,
+      "directional_accuracy": 0.5464,
+      "seconds": 994.1201553239989,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "GS",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.006329997085407212,
+      "crps_skill": -0.0004730839444009316,
+      "crps_skill_ci": [
+        -0.005207049501457883,
+        0.0056513942077813335
+      ],
+      "coverage": 0.7848,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0015907072478442696,
+      "directional_accuracy": 0.5264,
+      "seconds": 5.685210910000023,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "GS",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.006312312389338219,
+      "crps_skill": 0.0023220298883612767,
+      "crps_skill_ci": [
+        -0.0029639087872010196,
+        0.012152291151685094
+      ],
+      "coverage": 0.7688,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.004786018872035669,
+      "directional_accuracy": 0.532,
+      "seconds": 21.86856323700158,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "GS",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.006327003881454734,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7824,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0005234697004030675,
+      "directional_accuracy": 0.524,
+      "seconds": 0.013584346999778063,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "GS",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.006298613114409203,
+      "crps_skill": 0.004487237178524284,
+      "crps_skill_ci": [
+        -0.0013211434728109428,
+        0.011460188537789032
+      ],
+      "coverage": 0.7664,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0010331061915285211,
+      "directional_accuracy": 0.524,
+      "seconds": 0.010532607000641292,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "GS",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.006307469883545291,
+      "crps_skill": 0.003087400968205478,
+      "crps_skill_ci": [
+        -0.006225576570650931,
+        0.014427816022743074
+      ],
+      "coverage": 0.7512,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.00031069936359773287,
+      "directional_accuracy": 0.512,
+      "seconds": 3436.337198407,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "JNJ",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.00410553420551158,
+      "crps_skill": -0.007889503451782076,
+      "crps_skill_ci": [
+        -0.014857804934088392,
+        0.001575200146571689
+      ],
+      "coverage": 0.7408,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.004047574914052943,
+      "directional_accuracy": 0.5112,
+      "seconds": 16.921399094999288,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "JNJ",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.004107673115309586,
+      "crps_skill": -0.008414595833510896,
+      "crps_skill_ci": [
+        -0.016427081123194166,
+        0.0003185748557276976
+      ],
+      "coverage": 0.7296,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.007944912671948634,
+      "directional_accuracy": 0.516,
+      "seconds": 54.93135062100009,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "JNJ",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.004073397124834717,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.78,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.001599681887269444,
+      "directional_accuracy": 0.512,
+      "seconds": 0.023888793999503832,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "JNJ",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.004107541997311642,
+      "crps_skill": -0.008382406976415568,
+      "crps_skill_ci": [
+        -0.022970498383974226,
+        0.009573123084357659
+      ],
+      "coverage": 0.7248,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.009248935114613444,
+      "directional_accuracy": 0.512,
+      "seconds": 0.013091476999761653,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "JNJ",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.004151162897286452,
+      "crps_skill": -0.019091134517086994,
+      "crps_skill_ci": [
+        -0.0348705546951053,
+        0.002266621239309211
+      ],
+      "coverage": 0.6584,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0050715786912020056,
+      "directional_accuracy": 0.5416,
+      "seconds": 1476.7031554990008,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "JPM",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.004408730654793406,
+      "crps_skill": -0.00475341714011579,
+      "crps_skill_ci": [
+        -0.01145560379057028,
+        0.002107647408664556
+      ],
+      "coverage": 0.7752,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0018272081130973339,
+      "directional_accuracy": 0.5437751004016064,
+      "seconds": 5.6335354410002765,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "JPM",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.0044016776161944545,
+      "crps_skill": -0.003146023722735647,
+      "crps_skill_ci": [
+        -0.009683651673590716,
+        0.0033713402081605843
+      ],
+      "coverage": 0.7752,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0002596995963688453,
+      "directional_accuracy": 0.5429718875502008,
+      "seconds": 20.683700640000097,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "JPM",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.0043878732628172745,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7632,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.00315904444639159,
+      "directional_accuracy": 0.5437751004016064,
+      "seconds": 0.013696746000277926,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "JPM",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.004373601793334553,
+      "crps_skill": 0.003252479875309522,
+      "crps_skill_ci": [
+        -0.0040425196171317845,
+        0.009035914610190945
+      ],
+      "coverage": 0.7728,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.003611794670672297,
+      "directional_accuracy": 0.5437751004016064,
+      "seconds": 0.01069797899981495,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "JPM",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.004444239124042084,
+      "crps_skill": -0.012845827089504214,
+      "crps_skill_ci": [
+        -0.03430414686481271,
+        0.004499126704318356
+      ],
+      "coverage": 0.7408,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.008401335824128608,
+      "directional_accuracy": 0.5228915662650603,
+      "seconds": 1020.3894645839991,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "KO",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.003581345847332271,
+      "crps_skill": 0.005046303317483014,
+      "crps_skill_ci": [
+        -0.002324474775074847,
+        0.013441605868997723
+      ],
+      "coverage": 0.7768,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.00012266025367591027,
+      "directional_accuracy": 0.5112,
+      "seconds": 20.39259065999977,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "KO",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.0035856010931118705,
+      "crps_skill": 0.0038641297159417443,
+      "crps_skill_ci": [
+        -0.0033165693782196194,
+        0.01227984191518161
+      ],
+      "coverage": 0.7504,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0020021220843011722,
+      "directional_accuracy": 0.4952,
+      "seconds": 57.16305294599988,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "KO",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.0035995100669243044,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.784,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0013430129832829873,
+      "directional_accuracy": 0.484,
+      "seconds": 0.02650501400057692,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "KO",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.003579522323927741,
+      "crps_skill": 0.005552906541428926,
+      "crps_skill_ci": [
+        -0.004695285706743324,
+        0.01751784093064172
+      ],
+      "coverage": 0.7504,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0020820327173154407,
+      "directional_accuracy": 0.4928,
+      "seconds": 0.038054198999816435,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "KO",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.0035683636191822803,
+      "crps_skill": 0.008652968643768189,
+      "crps_skill_ci": [
+        -0.0036313665023822383,
+        0.021731772426358254
+      ],
+      "coverage": 0.7416,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.004090065278774979,
+      "directional_accuracy": 0.5536,
+      "seconds": 1897.6313309770012,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "MSFT",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.0059643357750930855,
+      "crps_skill": 0.00019006022394774114,
+      "crps_skill_ci": [
+        -0.00889207167334341,
+        0.013205598366243103
+      ],
+      "coverage": 0.7184,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0030650449707665395,
+      "directional_accuracy": 0.496,
+      "seconds": 5.703283992999786,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "MSFT",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.005974679055586857,
+      "crps_skill": -0.0015437983375954367,
+      "crps_skill_ci": [
+        -0.011397669839329983,
+        0.012430285100718778
+      ],
+      "coverage": 0.7328,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.005784379133134232,
+      "directional_accuracy": 0.4784,
+      "seconds": 23.56558203900022,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "MSFT",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.005965469573576194,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.8016,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0035785500614249344,
+      "directional_accuracy": 0.4984,
+      "seconds": 0.013906095999118406,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "MSFT",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.005974292544440129,
+      "crps_skill": -0.0014790069340084866,
+      "crps_skill_ci": [
+        -0.01702795605768891,
+        0.014099435287217004
+      ],
+      "coverage": 0.7104,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.003814231259021472,
+      "directional_accuracy": 0.4584,
+      "seconds": 0.010450232999573927,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "MSFT",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.005994891545910407,
+      "crps_skill": -0.004932046332871476,
+      "crps_skill_ci": [
+        -0.024254185131361683,
+        0.01832160477811658
+      ],
+      "coverage": 0.7184,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.001623999909625029,
+      "directional_accuracy": 0.4824,
+      "seconds": 1331.0973992109994,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "NVDA",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.008191687166708523,
+      "crps_skill": -0.0077018283793375275,
+      "crps_skill_ci": [
+        -0.015688663000260915,
+        -0.003533718519709417
+      ],
+      "coverage": 0.7784,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0064110281434650584,
+      "directional_accuracy": 0.5,
+      "seconds": 5.902685746001225,
+      "verdict": "worse"
+    },
+    {
+      "symbol": "NVDA",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.00815621838520849,
+      "crps_skill": -0.003338630024640965,
+      "crps_skill_ci": [
+        -0.013396876543691632,
+        0.0072174677897451755
+      ],
+      "coverage": 0.7928,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.004060416062278138,
+      "directional_accuracy": 0.508,
+      "seconds": 22.322552454999823,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "NVDA",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.008129078399989623,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7752,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.004991651994208146,
+      "directional_accuracy": 0.4872,
+      "seconds": 0.015370564999102498,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "NVDA",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.008153713767948097,
+      "crps_skill": -0.003030524094650877,
+      "crps_skill_ci": [
+        -0.009128722204607554,
+        0.0054963954222704975
+      ],
+      "coverage": 0.7808,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0025359223276248954,
+      "directional_accuracy": 0.5224,
+      "seconds": 0.011531775000548805,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "NVDA",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.008305583532902975,
+      "crps_skill": -0.021712809771102348,
+      "crps_skill_ci": [
+        -0.03947863747164835,
+        -0.0025570801220550525
+      ],
+      "coverage": 0.8352,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.016296081048033484,
+      "directional_accuracy": 0.4888,
+      "seconds": 2941.5668132460014,
+      "verdict": "worse"
+    },
+    {
+      "symbol": "NVO",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.007856136653989073,
+      "crps_skill": 0.011693984757467413,
+      "crps_skill_ci": [
+        -0.0015308369712613067,
+        0.027387419704803607
+      ],
+      "coverage": 0.8248,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.002728381894533616,
+      "directional_accuracy": 0.5148594377510041,
+      "seconds": 18.280905931000234,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "NVO",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.007825497317218832,
+      "crps_skill": 0.015548429017636312,
+      "crps_skill_ci": [
+        0.0018824391533913576,
+        0.03200530877561845
+      ],
+      "coverage": 0.8464,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.002536265317574893,
+      "directional_accuracy": 0.5124497991967871,
+      "seconds": 46.39401707499928,
+      "verdict": "better"
+    },
+    {
+      "symbol": "NVO",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.007949093229045214,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7976,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.001459549197416199,
+      "directional_accuracy": 0.5188755020080321,
+      "seconds": 0.02172272499956307,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "NVO",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.007818572025281322,
+      "crps_skill": 0.016419634290736562,
+      "crps_skill_ci": [
+        0.0018772949092835558,
+        0.034215059069155035
+      ],
+      "coverage": 0.8376,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0006440173919997072,
+      "directional_accuracy": 0.5188755020080321,
+      "seconds": 0.01979794200087781,
+      "verdict": "better"
+    },
+    {
+      "symbol": "NVO",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.007847944538731364,
+      "crps_skill": 0.012724557053157115,
+      "crps_skill_ci": [
+        -0.001652066759737658,
+        0.02538847649801487
+      ],
+      "coverage": 0.8048,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.01027997727384311,
+      "directional_accuracy": 0.5060240963855421,
+      "seconds": 1914.1116479130014,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "UNH",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.0060749624827810995,
+      "crps_skill": 0.007359416308245881,
+      "crps_skill_ci": [
+        -0.006360682091677316,
+        0.020205683362493284
+      ],
+      "coverage": 0.8464,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0030245287974393076,
+      "directional_accuracy": 0.4904,
+      "seconds": 14.412709510999775,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "UNH",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.006088815214172201,
+      "crps_skill": 0.0050958988934860505,
+      "crps_skill_ci": [
+        -0.008757097070276837,
+        0.018385947007931516
+      ],
+      "coverage": 0.8312,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.001028709878596601,
+      "directional_accuracy": 0.496,
+      "seconds": 45.395792735000214,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "UNH",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.0061200021262354165,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7616,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.0017179452189548527,
+      "directional_accuracy": 0.4992,
+      "seconds": 0.026974749000146403,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "UNH",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.0060252850874965595,
+      "crps_skill": 0.015476634939850853,
+      "crps_skill_ci": [
+        0.00240415700444892,
+        0.029445415012482566
+      ],
+      "coverage": 0.8272,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.00442021198146425,
+      "directional_accuracy": 0.452,
+      "seconds": 0.01722014500046498,
+      "verdict": "better"
+    },
+    {
+      "symbol": "UNH",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.006062020785792909,
+      "crps_skill": 0.009474071944183038,
+      "crps_skill_ci": [
+        -0.0009277172498104557,
+        0.021984394792355595
+      ],
+      "coverage": 0.752,
+      "nominal_coverage": 0.8,
+      "point_skill": -0.000546806383184828,
+      "directional_accuracy": 0.5176,
+      "seconds": 2162.6198532079998,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "WMT",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.004818385729037967,
+      "crps_skill": -0.0025685034224993686,
+      "crps_skill_ci": [
+        -0.007748523675078156,
+        0.005229707185114118
+      ],
+      "coverage": 0.7696,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0003929247892374699,
+      "directional_accuracy": 0.5336032388663967,
+      "seconds": 17.215847702000246,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "WMT",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.004811398476141764,
+      "crps_skill": -0.001114655583592583,
+      "crps_skill_ci": [
+        -0.006073619994118262,
+        0.006772579134286791
+      ],
+      "coverage": 0.7656,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.000676469045278294,
+      "directional_accuracy": 0.5344129554655871,
+      "seconds": 48.58720942299988,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "WMT",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.004806041395265554,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.788,
+      "nominal_coverage": 0.8,
+      "point_skill": 8.415315793341982e-05,
+      "directional_accuracy": 0.5360323886639676,
+      "seconds": 0.02153917299983732,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "WMT",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.004786165267283896,
+      "crps_skill": 0.004135654761783458,
+      "crps_skill_ci": [
+        -0.0008521595526872871,
+        0.011928358774296082
+      ],
+      "coverage": 0.7536,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0009815066041024556,
+      "directional_accuracy": 0.5327935222672064,
+      "seconds": 0.015450038999915705,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "WMT",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.004802738349658483,
+      "crps_skill": 0.0006872694875923457,
+      "crps_skill_ci": [
+        -0.008090750278292135,
+        0.012800779813379654
+      ],
+      "coverage": 0.6944,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0014181596506541716,
+      "directional_accuracy": 0.4744939271255061,
+      "seconds": 2037.2950700350011,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "XOM",
+      "model": "chronos2",
+      "n_origins": 250,
+      "crps": 0.0052901187761624805,
+      "crps_skill": 0.0008305353267776816,
+      "crps_skill_ci": [
+        -0.006234724359460558,
+        0.006364447234555929
+      ],
+      "coverage": 0.7432,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.006544472667074586,
+      "directional_accuracy": 0.5598393574297189,
+      "seconds": 6.677891991999786,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "XOM",
+      "model": "chronos2_market",
+      "n_origins": 250,
+      "crps": 0.005311143751493356,
+      "crps_skill": -0.003140550056178082,
+      "crps_skill_ci": [
+        -0.012760826039863888,
+        0.005165819343633426
+      ],
+      "coverage": 0.7264,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.004366698720201234,
+      "directional_accuracy": 0.5582329317269076,
+      "seconds": 28.61860562699985,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "XOM",
+      "model": "ewma_fhs",
+      "n_origins": 250,
+      "crps": 0.005294516058787496,
+      "crps_skill": 0.0,
+      "crps_skill_ci": [
+        0.0,
+        0.0
+      ],
+      "coverage": 0.7752,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.0058923646740787206,
+      "directional_accuracy": 0.5590361445783133,
+      "seconds": 0.013912038999478682,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "XOM",
+      "model": "historical",
+      "n_origins": 250,
+      "crps": 0.005292562266932293,
+      "crps_skill": 0.00036902180171127785,
+      "crps_skill_ci": [
+        -0.008541835518830709,
+        0.008080087112630861
+      ],
+      "coverage": 0.7232,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.006031989275409599,
+      "directional_accuracy": 0.5590361445783133,
+      "seconds": 0.011484912000014447,
+      "verdict": "tie"
+    },
+    {
+      "symbol": "XOM",
+      "model": "tft",
+      "n_origins": 250,
+      "crps": 0.005282026042753096,
+      "crps_skill": 0.0023590477195115644,
+      "crps_skill_ci": [
+        -0.008101649354876206,
+        0.009828751458658238
+      ],
+      "coverage": 0.728,
+      "nominal_coverage": 0.8,
+      "point_skill": 0.008570135396234302,
+      "directional_accuracy": 0.5502008032128514,
+      "seconds": 548.5567380059983,
+      "verdict": "tie"
+    }
+  ]
+}
