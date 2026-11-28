@@ -993,7 +993,9 @@ def benchmark(
         pooled.add_row(
             p.model,
             _color_pct(p.crps_skill * 100),
-            f"[{p.crps_skill_ci[0]:+.1%}, {p.crps_skill_ci[1]:+.1%}]",
+            "reference"
+            if p.model == reference
+            else f"[{p.crps_skill_ci[0]:+.1%}, {p.crps_skill_ci[1]:+.1%}]",
             f"{p.n_better}/{p.n_worse}/{p.n_symbols}",
             f"{p.coverage:.1%}",
             f"{p.point_skill:+.1%}",

@@ -343,10 +343,14 @@ def render_markdown(report: BenchmarkReport) -> str:
         "|---|---:|---:|---:|---:|",
     ]
     for p in report.pooled:
+        ci = (
+            "reference"
+            if p.model == report.reference
+            else f"[{_pct(p.crps_skill_ci[0])}, {_pct(p.crps_skill_ci[1])}]"
+        )
         lines.append(
-            f"| {p.model} | {_pct(p.crps_skill)} | [{_pct(p.crps_skill_ci[0])}, "
-            f"{_pct(p.crps_skill_ci[1])}] | {p.n_better} / {p.n_worse} / {p.n_symbols} | "
-            f"{p.coverage:.1%} |"
+            f"| {p.model} | {_pct(p.crps_skill)} | {ci} | "
+            f"{p.n_better} / {p.n_worse} / {p.n_symbols} | {p.coverage:.1%} |"
         )
     models = [p.model for p in report.pooled if p.model != report.reference]
     symbols = list(dict.fromkeys(s.symbol for s in report.per_symbol))
