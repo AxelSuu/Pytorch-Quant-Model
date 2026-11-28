@@ -80,6 +80,35 @@ def _cache_fingerprint(symbol: str, settings: Settings, start: str | None, end: 
     }
 
 
+def _macro(settings: Settings, start: str | None, end: str | None) -> pd.DataFrame:
+    """``fetch_macro``, cached across symbols.
+
+    Macro series are the same for every symbol, and the FRED vintage fetch
+    behind them takes minutes, so a multi-symbol run used to repeat it once per
+    symbol. Shares the panel cache's directory and TTL.
+    """
+    period = settings.data.period
+    if not settings.data.cache_enabled:
+        return fetch_macro(settings.fred_api_key, start=start, end=end, period=period)
+    key = cache.fingerprint_key(
+        {
+            "source": "macro",
+            "start": start,
+            "end": end,
+            "period": period,
+            "has_fred_key": bool(settings.fred_api_key),
+            "code_version": provenance.code_version(),
+        }
+    )
+    cache_dir = settings.data.cache_dir
+    macro = cache.read_cache(cache_dir, key, ttl_seconds=settings.data.cache_ttl_seconds)
+    if macro is None:
+        macro = fetch_macro(settings.fred_api_key, start=start, end=end, period=period)
+        if not macro.empty:
+            cache.write_cache(cache_dir, key, macro)
+    return macro
+
+
 def build_panel(
     symbol: str,
     settings: Settings,
@@ -120,7 +149,7 @@ def build_panel(
     price_index = panel.index
 
     if settings.data.use_macro:
-        macro = fetch_macro(settings.fred_api_key, start=start, end=end, period=period)
+        macro = _macro(settings, start, end)
         if not macro.empty:
             panel = panel.join(macro.reindex(price_index, method="ffill"))
             logger.info("Joined macro features: %s", list(macro.columns))

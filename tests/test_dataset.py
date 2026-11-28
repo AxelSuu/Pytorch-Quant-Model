@@ -261,6 +261,26 @@ def test_build_panel_uses_cache_on_second_call(monkeypatch, sample_ohlcv_df, set
     pd.testing.assert_frame_equal(first, second)
 
 
+def test_macro_is_fetched_once_across_symbols(monkeypatch, sample_ohlcv_df, settings):
+    calls = []
+    macro = pd.DataFrame({"VIX": 20.0}, index=sample_ohlcv_df.index)
+
+    def fake_fetch_macro(*a, **k):
+        calls.append(1)
+        return macro
+
+    monkeypatch.setattr(dataset, "fetch_prices", lambda *a, **k: sample_ohlcv_df)
+    monkeypatch.setattr(dataset, "fetch_macro", fake_fetch_macro)
+    settings.data.use_macro = True
+    settings.data.cache_enabled = True
+
+    dataset.build_panel("AAPL", settings)
+    panel = dataset.build_panel("MSFT", settings)
+
+    assert len(calls) == 1
+    assert (panel["VIX"] == 20.0).all()
+
+
 def test_build_panel_bypasses_cache_when_disabled(monkeypatch, sample_ohlcv_df, settings):
     calls = []
 
