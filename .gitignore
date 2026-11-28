@@ -28,6 +28,9 @@ htmlcov/
 # storage; pinned datasets live under here too but are meant to be local-only.
 .cache/
 
+# Raw benchmark forecasts; the rendered report (results/*.md) is tracked.
+results/*/
+
 # Generated chart exports
 exports/
 

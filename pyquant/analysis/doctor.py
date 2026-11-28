@@ -192,7 +192,10 @@ def run_doctor(settings: Settings) -> DoctorReport:
             "FRED_API_KEY": bool(settings.fred_api_key),
             "FINNHUB_API_KEY": bool(settings.finnhub_api_key),
         },
-        optional_extras={"transformers (sentiment)": find_spec("transformers") is not None},
+        optional_extras={
+            "transformers (sentiment)": find_spec("transformers") is not None,
+            "chronos (foundation)": find_spec("chronos") is not None,
+        },
         torch=_torch_info(),
         paths={
             "project_root": str(project_root()),
