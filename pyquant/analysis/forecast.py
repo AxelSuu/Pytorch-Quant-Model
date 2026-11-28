@@ -199,3 +199,38 @@ def generate_forecast(
         predictions=predictions,
         history=panel["Close"].tail(history_days),
     )
+
+
+def generate_zero_shot_forecast(
+    symbol: str,
+    settings: Settings,
+    history_days: int = 90,
+    end: str | None = None,
+) -> Forecast:
+    """Forecast ``symbol`` with Chronos-2, no trained bundle needed.
+
+    Uses price history only, so it works for any ticker in seconds. The
+    horizon and quantiles come from ``settings`` (training/tft sections), as
+    they would for a bundle trained under the same config.
+    """
+    from pyquant.forecasters.chronos import ChronosForecaster
+
+    symbol = symbol.upper()
+    settings = settings.model_copy(deep=True)
+    data = settings.data
+    data.use_macro = data.use_sectors = data.use_sentiment = data.use_options = False
+    panel = build_panel(symbol, settings, end=end)
+    quantiles = list(settings.tft.quantiles)
+    horizon = settings.training.max_prediction_length
+    last_close = float(panel["Close"].iloc[-1])
+    step_quantiles = ChronosForecaster().forecast(
+        panel, np.array([len(panel) - 1]), horizon, quantiles
+    )[0]
+    return Forecast(
+        symbol=symbol,
+        last_date=panel.index[-1],
+        current_price=last_close,
+        quantiles=quantiles,
+        predictions=log_return_quantiles_to_price_band(step_quantiles, last_close, quantiles),
+        history=panel["Close"].tail(history_days),
+    )

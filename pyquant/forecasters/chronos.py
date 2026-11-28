@@ -35,6 +35,14 @@ def _pipeline(model_id: str):
         ) from exc
     import torch
 
+    if not logger.isEnabledFor(logging.INFO):
+        from huggingface_hub.utils import disable_progress_bars
+        from transformers.utils import logging as hf_logging
+
+        disable_progress_bars()
+        hf_logging.disable_progress_bar()
+        logging.getLogger("huggingface_hub").setLevel(logging.ERROR)
+        logging.getLogger("transformers").setLevel(logging.ERROR)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     logger.info("Loading %s on %s", model_id, device)
     return BaseChronosPipeline.from_pretrained(model_id, device_map=device)

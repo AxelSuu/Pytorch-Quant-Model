@@ -1485,3 +1485,26 @@ def test_full_cli_journey_across_every_command_and_both_output_formats(
                 assert key in payload, f"cache list JSON missing {key!r}: {payload}"
         else:
             assert "Cache dir" in result.stdout
+
+
+def test_forecast_zero_shot_needs_no_bundle(monkeypatch, tmp_path):
+    from pyquant.analysis.forecast import Forecast
+
+    fc = Forecast(
+        symbol="NVO",
+        last_date=pd.Timestamp("2024-01-05"),
+        current_price=100.0,
+        quantiles=[0.1, 0.5, 0.9],
+        predictions=np.tile([99.0, 100.0, 101.0], (5, 1)),
+        history=pd.Series([100.0], index=[pd.Timestamp("2024-01-05")]),
+    )
+    monkeypatch.setattr(app_mod, "generate_zero_shot_forecast", lambda *a, **k: fc)
+    monkeypatch.setattr(app_mod.tft, "load", lambda *a, **k: pytest.fail("loaded a bundle"))
+    monkeypatch.setenv("DATA__USE_OPTIONS", "false")
+
+    result = runner.invoke(app_mod.app, ["forecast", "NVO", "--zero-shot", "--no-chart"])
+    assert result.exit_code == 0, result.stdout
+    assert "NVO" in result.stdout
+
+    result = runner.invoke(app_mod.app, ["forecast", "NVO", "--zero-shot", "--pin", "x"])
+    assert result.exit_code == 1

@@ -15,7 +15,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from pyquant.analysis import serialize
-from pyquant.analysis.forecast import generate_forecast
+from pyquant.analysis.forecast import generate_forecast, generate_zero_shot_forecast
 from pyquant.analysis.interpret import attention_to_series, explain_forecast
 from pyquant.analysis.metrics import (
     directional_accuracy_confidence_interval,
@@ -690,6 +690,12 @@ def forecast(
         "Check the printed 'As of' date -- vendors' own end-date conventions decide the "
         "exact last bar, not this flag directly. Cannot combine with --pin.",
     ),
+    zero_shot: bool = typer.Option(
+        False,
+        "--zero-shot",
+        help="Forecast with the Chronos-2 foundation model instead of a trained bundle "
+        "(needs the 'foundation' extra)",
+    ),
 ):
     """Forecast SYMBOL with p10/p50/p90 uncertainty bands."""
     settings = load_settings()
@@ -700,9 +706,14 @@ def forecast(
                 "--as-of cannot be combined with --pin: a pin already replays a fixed "
                 "dataset snapshot, so --as-of would be silently ignored."
             )
-        loaded_bundle = tft.load(bundle, settings) if bundle else None
-        fc = generate_forecast(symbol, settings, bundle=loaded_bundle, pin=pin, end=as_of)
-    except EXPECTED_FAILURES as exc:
+        if zero_shot:
+            if bundle or pin:
+                raise ValueError("--zero-shot uses no bundle; drop --bundle/--pin")
+            fc = generate_zero_shot_forecast(symbol, settings, end=as_of)
+        else:
+            loaded_bundle = tft.load(bundle, settings) if bundle else None
+            fc = generate_forecast(symbol, settings, bundle=loaded_bundle, pin=pin, end=as_of)
+    except (*EXPECTED_FAILURES, ImportError) as exc:
         _fail(exc)
     # An options snapshot is live market context, not a model input, so it is
     # skipped entirely when the config asks for it to be.

@@ -255,3 +255,41 @@ def test_generate_forecast_rebuilds_the_panel_with_the_bundles_recorded_config(
     fc_mod.generate_forecast("test", settings)
 
     assert seen["use_sectors"] is False
+
+
+def test_zero_shot_forecast_widens_a_price_band_from_chronos_step_quantiles(
+    monkeypatch, sample_ohlcv_df, settings
+):
+    from pyquant.forecasters import chronos
+
+    seen = {}
+
+    def fake_build_panel(symbol, s, end=None):
+        seen["toggles"] = (s.data.use_macro, s.data.use_sectors, s.data.use_sentiment)
+        seen["end"] = end
+        return sample_ohlcv_df
+
+    class FakeChronos:
+        def forecast(self, panel, origins, horizon, quantiles):
+            seen["origin"] = int(origins[0])
+            step = np.array([-0.01, 0.0, 0.01])
+            return np.tile(step, (1, horizon, 1))
+
+    monkeypatch.setattr(fc_mod, "build_panel", fake_build_panel)
+    monkeypatch.setattr(chronos, "ChronosForecaster", FakeChronos)
+    settings.data.use_macro = True
+
+    fc = fc_mod.generate_zero_shot_forecast("nvo", settings, end="2024-01-01")
+
+    assert fc.symbol == "NVO"
+    assert seen == {
+        "toggles": (False, False, False),
+        "end": "2024-01-01",
+        "origin": len(sample_ohlcv_df) - 1,
+    }
+    assert settings.data.use_macro is True
+    last = sample_ohlcv_df["Close"].iloc[-1]
+    np.testing.assert_allclose(fc.median, last)
+    width = fc.quantile_series(0.9) - fc.quantile_series(0.1)
+    assert (np.diff(width) > 0).all()
+    assert fc.quantile_series(0.9)[-1] == pytest.approx(last * np.exp(0.01 * np.sqrt(5)))
