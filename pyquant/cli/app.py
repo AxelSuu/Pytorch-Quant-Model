@@ -810,7 +810,9 @@ def explain(
         )
         attention_path = charts.export_attention_chart(interp.attention, out_dir / "attention.png")
         if not _output.quiet:
-            console.print(f"[green]Charts written to {importance_path} and {attention_path}[/green]")
+            console.print(
+                f"[green]Charts written to {importance_path} and {attention_path}[/green]"
+            )
 
 
 @app.command()

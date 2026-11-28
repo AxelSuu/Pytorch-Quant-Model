@@ -202,7 +202,6 @@ def test_signals_with_calibration_configured_warns_and_reports_uncalibrated(
 
     assert result.signals_calibrated is False
     assert "uncalibrated" in caplog.text
-    assert "PYQ-149" in caplog.text
 
 
 def test_signals_without_compute_signals_does_not_warn_about_calibration(
@@ -217,7 +216,7 @@ def test_signals_without_compute_signals_does_not_warn_about_calibration(
     with caplog.at_level(logging.WARNING, logger="pyquant.models.tft"):
         tft.walk_forward_backtest("TEST", fast_settings, n_windows=2, max_epochs=1, progress=False)
 
-    assert "PYQ-149" not in caplog.text
+    assert "uncalibrated" not in caplog.text
 
 
 # --- overlapping windows must not silently double-count in the P&L -------

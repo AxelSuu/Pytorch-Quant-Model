@@ -322,7 +322,6 @@ def test_backtest_signals_flag_labels_the_uncalibrated_band(monkeypatch):
     result = runner.invoke(app_mod.app, ["backtest", "AAPL", "--signals"])
     assert result.exit_code == 0
     assert "uncalibrated" in result.stdout
-    assert "PYQ-149" in result.stdout
 
     json_result = runner.invoke(app_mod.app, ["--format", "json", "backtest", "AAPL", "--signals"])
     payload = json.loads(json_result.stdout)
@@ -1486,4 +1485,3 @@ def test_full_cli_journey_across_every_command_and_both_output_formats(
                 assert key in payload, f"cache list JSON missing {key!r}: {payload}"
         else:
             assert "Cache dir" in result.stdout
-

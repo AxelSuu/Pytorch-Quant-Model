@@ -10,8 +10,10 @@ from pyquant.analysis.forecast import Forecast
 
 
 def _mpl():
-    """Matplotlib's pyplot, imported lazily (with the non-interactive Agg
-    backend) to keep CLI startup fast for commands that never chart."""
+    """Matplotlib's pyplot, imported lazily with the non-interactive Agg backend.
+
+    Keeps CLI startup fast for commands that never chart.
+    """
     import matplotlib
 
     matplotlib.use("Agg")
