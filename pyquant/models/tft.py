@@ -845,6 +845,104 @@ def walk_forward_backtest(
     )
 
 
+def fit_predict_origins(
+    df: pd.DataFrame,
+    settings: Settings,
+    origins: list[int],
+    *,
+    max_epochs: int | None = None,
+    progress: bool = False,
+) -> np.ndarray:
+    """Fit once before the earliest origin, then forecast every origin in one pass.
+
+    ``origins`` are the ``time_idx`` of each forecast's last observed bar. The
+    model trains on data purged and embargoed before ``min(origins)``, selects
+    its checkpoint on a purged window carved from that training tail (the same
+    geometry as `walk_forward_backtest`), and is then frozen for all of
+    ``origins``. Refitting every k origins rather than every origin is what
+    makes a TFT affordable to score at hundreds of origins.
+
+    Returns quantiles in target units, ``(len(origins), horizon, n_quantiles)``,
+    ordered like ``origins``.
+    """
+    horizon = settings.training.max_prediction_length
+    first, last = min(origins), max(origins)
+    train_cutoff, selection_start, selection_end = _selection_split(first, settings)
+    if train_cutoff <= settings.training.max_encoder_length:
+        raise ValueError(
+            f"Not enough history before time_idx {first} to train: purged training "
+            f"cutoff {train_cutoff} is within one encoder length of the start."
+        )
+
+    seed_everything(settings.training.seed, workers=True)
+    training = make_dataset(df, settings, training_cutoff=train_cutoff)
+    selection = TimeSeriesDataSet.from_dataset(
+        training,
+        df[df["time_idx"] <= selection_end + horizon - 1],
+        min_prediction_idx=selection_start,
+        stop_randomization=True,
+    )
+    scoring = TimeSeriesDataSet.from_dataset(
+        training,
+        df[df["time_idx"] <= last + horizon],
+        min_prediction_idx=first + 1,
+        stop_randomization=True,
+    )
+    batch_size = settings.training.batch_size
+    num_workers = settings.training.num_workers
+    model = build_model(training, settings)
+    with tempfile.TemporaryDirectory() as tmp_ckpt_dir:
+        ckpt_cb = ModelCheckpoint(
+            dirpath=tmp_ckpt_dir, filename="best", monitor="val_loss", save_top_k=1, mode="min"
+        )
+        trainer = Trainer(
+            max_epochs=max_epochs if max_epochs is not None else settings.training.max_epochs,
+            accelerator="auto",
+            precision=settings.training.precision,
+            gradient_clip_val=settings.training.gradient_clip_val,
+            callbacks=[
+                ckpt_cb,
+                EarlyStopping(
+                    monitor="val_loss",
+                    patience=settings.training.early_stopping_patience,
+                    mode="min",
+                ),
+            ],
+            logger=False,
+            enable_progress_bar=progress,
+            enable_model_summary=False,
+        )
+        trainer.fit(
+            model,
+            train_dataloaders=training.to_dataloader(
+                train=True, batch_size=batch_size, num_workers=num_workers
+            ),
+            val_dataloaders=selection.to_dataloader(
+                train=False, batch_size=batch_size, num_workers=num_workers
+            ),
+        )
+        best_model = _load_best_checkpoint(ckpt_cb.best_model_path, model)
+
+    result = best_model.predict(
+        scoring.to_dataloader(train=False, batch_size=batch_size, num_workers=num_workers),
+        mode="quantiles",
+        return_index=True,
+        trainer_kwargs={"enable_progress_bar": False, "logger": False},
+    )
+    # The index's time_idx is each window's first *decoded* step.
+    by_origin = dict(
+        zip(
+            (result.index["time_idx"].to_numpy() - 1).tolist(),
+            result.output.cpu().numpy(),
+            strict=True,
+        )
+    )
+    missing = [o for o in origins if o not in by_origin]
+    if missing:
+        raise ValueError(f"No forecast window for origin time_idx {missing[:5]}")
+    return np.stack([by_origin[o] for o in origins])
+
+
 def walk_forward_backtest_multi_seed(
     symbol: str,
     settings: Settings,
