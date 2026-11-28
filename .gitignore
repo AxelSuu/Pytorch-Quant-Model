@@ -53,3 +53,5 @@ systems_research.md
 
 pyquant-agentic-loop-brief.md
 img.png
+# Built by scripts/build_site.py; deployed by .github/workflows/pages.yml
+site/
