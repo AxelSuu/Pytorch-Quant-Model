@@ -64,6 +64,9 @@ dev = [
     "pytest-cov>=5.0",
     "ruff>=0.5",
 ]
+foundation = [
+    "chronos-forecasting>=2.2",
+]
 
 [project.scripts]
 pyquant = "pyquant.cli.app:app"
